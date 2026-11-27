@@ -8,7 +8,6 @@ const downloadPdf = require('../lib/pdfPrinter');
 const downloadpdf2 = require('../lib/pdfPrinter2');
 const downloadpdf3 = require('../lib/pdfPrinter3');
 const downloadpdf4 = require('../lib/pdfPrinter4');
-const downloadpdf5 = require('../lib/pdfPrinter5');
 const router = express.Router();
 
 router.get('/', isAuth, paketController.paket_index);
@@ -18,7 +17,6 @@ router.get('/downloadpdf', isAuth, downloadPdf);
 router.get('/downloadpdf2', isAuth, downloadpdf2);
 router.get('/downloadpdf3', isAuth, downloadpdf3);
 router.get('/downloadpdf4', isAuth, downloadpdf4);
-router.get('/downloadpdf5', isAuth, downloadpdf5);
 router.get('/deleteall', isAdmin, paketController.paket_delete_all);
 
 router.post('/', isAuth, timeRestrictedAccsess, paketController.paket_create_post);

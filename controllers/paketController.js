@@ -1,4 +1,5 @@
 const Paket = require('../models/paket');
+const { normalize, kreirajPaket } = require('../services/paketService');
 const { getPdfClientViewData } = require('../lib/pdfClient');
 
 const paket_index = async (req, res) => {
@@ -13,7 +14,7 @@ const paket_index = async (req, res) => {
             userRole: req.user.role,
             info,
             klijent,
-            ...getPdfClientViewData(klijent),
+            ...getPdfClientViewData(req.user),
         });
     } catch (err) {
         console.error(err);
@@ -33,19 +34,13 @@ const paket_admin = async (req, res) => {
 
 const paket_create_post = async (req, res) => {
     try {
-        const ptt = req.user[`ptt${req.body.grad}`];
-        const combinedData = {
-            klijent: req.user.username,
-            grad: req.body.grad,
-            adresa: req.body.adresa,
-            telefon: req.body.telefon,
-            cena: req.body.cena,
-            ptt: ptt,
-            napomena: req.body.napomena,
-        };
-        const paket = await Paket.create(combinedData);
+        await kreirajPaket(req.user, normalize(req.body));
         res.redirect(303, '/paket');
     } catch (err) {
+        if (err.status || err.name === 'ValidationError') {
+            req.flash('info', err.message);
+            return res.redirect(303, '/paket');
+        }
         console.error(err);
         res.status(500).send("Internal Server Error");
     }

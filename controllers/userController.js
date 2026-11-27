@@ -1,8 +1,9 @@
 const User = require('../models/user');
 const Paket = require('../models/paket');
+const ApiKljuc = require('../models/apiKljuc');
 const genPassword = require('../lib/passwordUtils').genPassword;
 const validPassword = require('../lib/passwordUtils').validPassword;
-const { getPdfClientViewData } = require('../lib/pdfClient');
+const { getPdfClientViewData, PDF_FORMATS } = require('../lib/pdfClient');
 
 
 const user_login_post = (req, res) => {
@@ -91,7 +92,7 @@ const user_change_password_post = async (req, res) => {
             error: error.message,
             userRole: req.user.role,
             userPhone: req.user.phone,
-            ...getPdfClientViewData(req.user?.username),
+            ...getPdfClientViewData(req.user),
         });
     }
 };
@@ -117,6 +118,8 @@ const user_delete = async (req, res) => {
     try {
         const id = req.params.id;
         const user = await User.findByIdAndDelete(id);
+        // Also clean up on a retry if the user was deleted before key cleanup failed.
+        await ApiKljuc.deleteMany({ klijent: id });
         if (!user) {
             return res.status(404).send("User not found");
         }
@@ -129,8 +132,14 @@ const user_delete = async (req, res) => {
 
 const renderRegisterPage = async (res, req, extra = {}) => {
     const users = await User.find().sort({ createdAt: -1 });
+    const apiKeys = await require('../models/apiKljuc').find({ revokedAt: null }).select('klijent keyPrefix lastUsedAt createdAt').lean();
+    if (!req.session.apiCsrfToken) req.session.apiCsrfToken = require('crypto').randomBytes(32).toString('hex');
+    res.set('Cache-Control', 'no-store');
+    res.set('Referrer-Policy', 'no-referrer');
     res.render('register', {
+        apiKeys, apiCsrfToken: req.session.apiCsrfToken, generatedApiKey: null, generatedFor: null,
         users,
+        pdfFormats: PDF_FORMATS,
         title: 'Korisnici',
         userRole: req.user.role,
         error: null,
@@ -159,7 +168,8 @@ const user_update_post = async (req, res) => {
             role,
             pttBG: req.body.pttBG || '',
             pttNS: req.body.pttNS || '',
-            pttPA: req.body.pttPA || ''
+            pttPA: req.body.pttPA || '',
+            adresnicaFormat: req.body.adresnicaFormat || user.adresnicaFormat || 'pdf1'
         };
 
         if (!username) {
@@ -168,6 +178,10 @@ const user_update_post = async (req, res) => {
 
         if (role !== 'admin' && role !== 'klijent') {
             return renderRegisterPage(res, req, { editError: 'Nevažeća uloga korisnika.', editingUser });
+        }
+
+        if (!PDF_FORMATS.some(format => format.value === editingUser.adresnicaFormat)) {
+            return renderRegisterPage(res, req, { editError: 'Nevažeći format adresnice.', editingUser });
         }
 
         const existingUser = await User.findOne({ username, _id: { $ne: id } });
@@ -193,6 +207,7 @@ const user_update_post = async (req, res) => {
         user.pttNS = role === 'klijent' ? req.body.pttNS : null;
         user.pttPA = role === 'klijent' ? req.body.pttPA : null;
 
+        user.adresnicaFormat = role === 'klijent' ? editingUser.adresnicaFormat : 'pdf1';
         await user.save();
 
         if (oldUsername !== username) {
@@ -238,11 +253,12 @@ const user_change_password_get = (req, res) => {
         error,
         userRole: req.user.role,
         userPhone: req.user.phone,
-        ...getPdfClientViewData(req.user.username),
+        ...getPdfClientViewData(req.user),
     });
 };
 
 module.exports = {
+    renderRegisterPage,
     user_login_post,
     user_register_post,
     user_change_password_post,

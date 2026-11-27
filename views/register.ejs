@@ -2,9 +2,12 @@
 
     <body>
         <%- include("./partials/navbar.ejs")%>
-            <div class="page-container">
-                <div class="register-container">
-                    <h2>Registruj korisnika</h2>
+            <div class="page-container clients-page">
+                <div class="register-container client-register-card">
+                    <div class="client-register-header">
+                        <h2>Registruj korisnika</h2>
+                        <p>Unesite podatke za pristup i podesite poštarinu klijenta.</p>
+                    </div>
                     <% if (typeof error !== 'undefined' && error) { %>
                         <p class="error-message"><%= error %></p>
                     <% } %>
@@ -22,31 +25,35 @@
                             <input type="password" id="confirm-password" name="confirm-password" required>
                             <p id="password-match-message" style="color: red;"></p>
                         </div>
-                        <div class="form-group" id="ptt-field">
-                            <div id="ptt-inner">
+                        <div class="form-group client-postage" id="ptt-field">
+                            <p class="client-section-label">Poštarina po gradu</p>
+                            <div class="client-postage-grid">
+                            <div class="client-postage-item">
                                 <label for="pttBG">PTT BG:</label>
                                 <input type="number" id="pttBG" name="pttBG" required>
                             </div>
-                            <div id="ptt-inner">
+                            <div class="client-postage-item">
                                 <label for="pttNS">PTT NS:</label>
                                 <input type="number" id="pttNS" name="pttNS" required>
                             </div>
-                            <div id="ptt-inner">
+                            <div class="client-postage-item">
                                 <label for="pttPA">PTT PA:</label>
                                 <input type="number" id="pttPA" name="pttPA" required>
                             </div>
                         </div>
-                        <div class="form-group">
-                            <label for="role">Role</label>
+                        </div>
+                        <div class="form-group client-role-field">
+                            <label for="role">Uloga korisnika</label>
                             <select id="role" name="role">
                                 <option value="klijent">Klijent</option>
                                 <option value="admin">Admin</option>
                             </select>
                         </div>
-                        <button type="submit" class="btn">Sačuvaj</button>
+                        <div class="client-register-actions"><button type="submit" class="btn">Sačuvaj korisnika</button></div>
                     </form>
                 </div>
-                <table>
+                <div class="clients-table-scroll" role="region" aria-label="Lista klijenata" tabindex="0">
+                <table class="clients-table">
                     <thead>
                         <tr>
                             <th>#</th>
@@ -54,7 +61,8 @@
                             <th>BG-ptt</th>
                             <th>NS-ptt</th>
                             <th>PA-ptt</th>
-                            <th></th>
+                            <th>API pristup</th>
+                            <th>Akcije</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -66,7 +74,8 @@
                                             <%= rowNumber %>
                                         </td>
                                         <td>
-                                            <%= user.username %>(<%= user.role %>)
+                                            <span class="client-name"><%= user.username %></span>
+                                            <span class="client-role"><%= user.role === 'klijent' ? 'Klijent' : 'Admin' %></span>
                                         </td>
                                         <td>
                                             <%= user.pttBG %>
@@ -77,6 +86,32 @@
                                         <td>
                                             <%= user.pttPA %>
                                         </td>
+                                        <td class="client-api-cell">
+                                            <% if (user.role === 'klijent') { %>
+                                                <% const clientKeys = apiKeys.filter(key => String(key.klijent) === String(user._id)); %>
+                                                <div class="client-api-list">
+                                                <% if (!clientKeys.length) { %><p class="api-empty">Nema aktivnih ključeva</p><% } %>
+                                                <% clientKeys.forEach(key => { %>
+                                                    <div class="client-api-key">
+                                                        <div class="api-key-details">
+                                                        <code class="api-key-prefix"><%= key.keyPrefix %>…</code>
+                                                        <p class="api-key-used">Poslednji poziv: <%= key.lastUsedAt ? new Date(key.lastUsedAt).toLocaleString('sr-RS') : 'Nije korišćen' %></p>
+                                                        </div>
+                                                        <form class="api-key-form" method="post" action="/user/<%= user._id %>/api-keys/<%= key._id %>/revoke">
+                                                            <input type="hidden" name="csrfToken" value="<%= apiCsrfToken %>">
+                                                            <button type="submit" class="api-button api-button-revoke">Opozovi ključ</button>
+                                                        </form>
+                                                    </div>
+                                                <% }); %>
+                                                </div>
+                                                <form class="api-key-form api-generate-form" method="post" action="/user/<%= user._id %>/api-keys">
+                                                    <input type="hidden" name="csrfToken" value="<%= apiCsrfToken %>">
+                                                    <button type="submit" class="api-button api-button-generate">+ Generiši API ključ</button>
+                                                </form>
+                                            <% } else { %>
+                                                <span class="api-empty">—</span>
+                                            <% } %>
+                                        </td>
                                         <td class="row-actions">
                                             <a class="edit"
                                                 href="#"
@@ -85,7 +120,8 @@
                                                 data-role="<%= user.role %>"
                                                 data-pttbg="<%= user.pttBG %>"
                                                 data-pttns="<%= user.pttNS %>"
-                                                data-pttpa="<%= user.pttPA %>">
+                                                data-pttpa="<%= user.pttPA %>"
+                                                data-adresnica-format="<%= user.adresnicaFormat || 'pdf1' %>">
                                                 <img src="/public/edit.svg" alt="Izmeni korisnika">
                                             </a>
                                             <a class="delete" data-doc="<%= user._id %>" href="#">
@@ -96,12 +132,38 @@
                                         <% }); %>
                                             <% } else { %>
                                                 <tr>
-                                                    <td colspan="6">Nema klijenata za prikaz!</td>
+                                                    <td colspan="7">Nema klijenata za prikaz!</td>
                                                 </tr>
                                                 <% } %>
                     </tbody>
                 </table>
+                </div>
             </div>
+
+            <% if (generatedApiKey) { %>
+            <div class="modal-overlay" id="api-key-modal">
+                <div class="modal api-key-dialog" role="dialog" aria-modal="true" aria-labelledby="api-key-title" aria-describedby="api-key-description">
+                    <div class="modal-header">
+                        <div><span class="api-modal-eyebrow">API PRISTUP</span><h2 id="api-key-title">Ključ je spreman</h2></div>
+                        <button type="button" class="modal-close" id="close-api-key-modal" aria-label="Zatvori">&times;</button>
+                    </div>
+                    <div class="api-modal-content">
+                        <div class="api-modal-client"><span>Klijent</span><strong><%= generatedFor %></strong><span class="api-active-badge">Aktivan ključ</span></div>
+                        <p id="api-key-description">Kopirajte ključ i sačuvajte ga za povezivanje klijentovog sistema.</p>
+                        <div class="form-group api-secret-field">
+                            <label for="generated-api-key">Vaš API ključ</label>
+                            <textarea id="generated-api-key" rows="3" readonly autocomplete="off" spellcheck="false"><%= generatedApiKey %></textarea>
+                        </div>
+                        <div class="api-key-notice"><span aria-hidden="true">!</span><p><strong>Prikazuje se samo jednom</strong>Nakon zatvaranja nećete moći ponovo da vidite ovaj ključ. Prosledite ga klijentu bezbednim kanalom.</p></div>
+                        <p id="api-key-copy-status" role="status" aria-live="polite"></p>
+                    </div>
+                    <div class="modal-actions">
+                        <button type="button" class="btn" id="copy-api-key">Kopiraj ključ</button>
+                        <button type="button" class="btn btn-cancel" id="finish-api-key">Zatvori</button>
+                    </div>
+                </div>
+            </div>
+            <% } %>
 
             <div class="modal-overlay" id="edit-user-modal" hidden>
                 <div class="modal" role="dialog" aria-modal="true" aria-labelledby="edit-form-title">
@@ -148,6 +210,15 @@
                                 <option value="admin">Admin</option>
                             </select>
                         </div>
+                        <div class="form-group" id="edit-adresnica-field">
+                            <label for="edit-adresnica-format">Format adresnice</label>
+                            <select id="edit-adresnica-format" name="adresnicaFormat">
+                                <% pdfFormats.forEach(format => { %>
+                                    <option value="<%= format.value %>"><%= format.label %></option>
+                                <% }); %>
+                            </select>
+                            <p class="field-hint">A4 papir. Ukupna cena uključuje poštarinu.</p>
+                        </div>
                         <div class="modal-actions">
                             <button type="submit" class="btn">Sačuvaj izmene</button>
                             <button type="button" class="btn btn-cancel" id="cancel-edit-btn">Otkaži</button>
@@ -158,6 +229,53 @@
 
 
             <script>
+
+                const apiKeyModal = document.getElementById('api-key-modal');
+                if (apiKeyModal) {
+                    const keyInput = document.getElementById('generated-api-key');
+                    const copyButton = document.getElementById('copy-api-key');
+                    const copyStatus = document.getElementById('api-key-copy-status');
+                    const closeKeyModal = () => {
+                        keyInput.value = '';
+                        apiKeyModal.hidden = true;
+                        document.body.classList.remove('modal-open');
+                        window.location.replace('/user/register');
+                    };
+                    document.body.classList.add('modal-open');
+                    keyInput.focus();
+                    keyInput.select();
+                    keyInput.addEventListener('click', () => keyInput.select());
+                    copyButton.addEventListener('click', async () => {
+                        try {
+                            await navigator.clipboard.writeText(keyInput.value);
+                            copyStatus.textContent = 'Ključ je uspešno kopiran u privremenu memoriju.';
+                            copyStatus.classList.add('is-success');
+                            copyButton.textContent = '✓ Kopirano';
+                        } catch (error) {
+                            copyStatus.classList.remove('is-success');
+                            keyInput.focus();
+                            keyInput.select();
+                            copyStatus.textContent = 'Pritisnite Ctrl+C ili Cmd+C da kopirate označeni ključ.';
+                        }
+                    });
+                    document.getElementById('close-api-key-modal').addEventListener('click', closeKeyModal);
+                    document.getElementById('finish-api-key').addEventListener('click', closeKeyModal);
+                    apiKeyModal.addEventListener('click', event => {
+                        if (event.target === apiKeyModal) closeKeyModal();
+                    });
+                    apiKeyModal.addEventListener('keydown', event => {
+                        if (event.key === 'Escape') closeKeyModal();
+                        if (event.key === 'Tab') {
+                            const controls = Array.from(apiKeyModal.querySelectorAll('button, input, textarea'));
+                            const first = controls[0], last = controls[controls.length - 1];
+                            if (event.shiftKey && document.activeElement === first) {
+                                event.preventDefault(); last.focus();
+                            } else if (!event.shiftKey && document.activeElement === last) {
+                                event.preventDefault(); first.focus();
+                            }
+                        }
+                    });
+                }
 
                 //password
                 const passwordInput = document.getElementById('password');
@@ -247,6 +365,7 @@
                 const editPttPAInput = document.getElementById('edit-pttPA');
 
                 function toggleEditPTTField() {
+                    document.getElementById('edit-adresnica-field').hidden = editRoleSelect.value !== 'klijent';
                     const selectedRole = editRoleSelect.value;
 
                     if (selectedRole === 'admin') {
@@ -279,6 +398,7 @@
 
                 function openEditModal(user) {
                     editForm.action = `/user/${user.id}`;
+                    document.getElementById('edit-adresnica-format').value = user.adresnicaFormat || 'pdf1';
                     editUsernameInput.value = user.username || '';
                     editRoleSelect.value = user.role || 'klijent';
                     editPttBGInput.value = user.pttBG || '';
@@ -309,7 +429,8 @@
                             role: button.getAttribute('data-role') || 'klijent',
                             pttBG: button.getAttribute('data-pttbg'),
                             pttNS: button.getAttribute('data-pttns'),
-                            pttPA: button.getAttribute('data-pttpa')
+                            pttPA: button.getAttribute('data-pttpa'),
+                            adresnicaFormat: button.getAttribute('data-adresnica-format')
                         });
                     });
                 });
@@ -346,7 +467,8 @@
                     role: editingUser.role,
                     pttBG: editingUser.pttBG,
                     pttNS: editingUser.pttNS,
-                    pttPA: editingUser.pttPA
+                    pttPA: editingUser.pttPA,
+                    adresnicaFormat: editingUser.adresnicaFormat
                 }) %>);
                 <% } %>
             </script>

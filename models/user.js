@@ -15,6 +15,7 @@ const UserSchema = new mongoose.Schema({
     pttBG: Number,
     pttNS: Number,
     pttPA: Number,
+    adresnicaFormat: { type: String, enum: ['pdf1', 'pdf2', 'pdf3', 'pdf4'], default: 'pdf1' },
     phone: String
 });
 

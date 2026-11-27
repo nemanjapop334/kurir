@@ -4,7 +4,7 @@
   "description": "aplikacija za diplomski rad",
   "main": "app.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node test/api.test.js && node test/pdfFormats.test.js"
   },
   "author": "Nemanja Popovcevic",
   "license": "ISC",

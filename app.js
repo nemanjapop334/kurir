@@ -17,8 +17,16 @@ require('./scripts/deleteAllPakets');
 // express app
 const app = express();
 
+// Caddy runs on the same server and forwards the original HTTPS protocol.
+app.set('trust proxy', 'loopback');
+
 //connect to the DB and listen on port 3000
-connection.then(result => app.listen(process.env.port, process.env.ipAddress, () => { console.log(`Server listening at http://${process.env.ipAddress}:${process.env.port}`) }))
+connection.then(async () => {
+    // Do not accept API traffic until uniqueness constraints exist.
+    await Promise.all([require('./models/apiKljuc').init(), require('./models/apiUnos').init(), require('./models/paket').init()]);
+    await require('./scripts/migratePdfFormats')();
+    app.listen(process.env.port, process.env.ipAddress, () => { console.log(`Server listening at http://${process.env.ipAddress}:${process.env.port}`); });
+})
     .catch(err => { console.error('Error:', err); });
 
 //register view engine
@@ -27,6 +35,34 @@ app.set('view engine', 'ejs');
 //middleware
 app.use(express.static('public'));
 app.use(express.urlencoded({ extended: true }));
+app.use('/api/v1', express.json({ limit: '16kb' }), require('./routes/apiRoutes'));
+app.use('/api', (err, req, res, next) => {
+    if (res.headersSent) return next(err);
+
+    if (err.type === 'entity.too.large') {
+        return res.status(413).json({
+            error: 'PAYLOAD_TOO_LARGE',
+            message: 'Zahtev je prevelik. Maksimalna veličina je 16 KiB.'
+        });
+    }
+
+    if (err.type === 'entity.parse.failed') {
+        return res.status(400).json({
+            error: 'INVALID_JSON',
+            message: 'Neispravan JSON zahtev.'
+        });
+    }
+
+    console.error('Greška pri obradi API zahteva:', {
+        name: err.name,
+        type: err.type,
+        status: err.status
+    });
+    return res.status(500).json({
+        error: 'INTERNAL_ERROR',
+        message: 'Interna greška servera.'
+    });
+});
 app.use(express.json());
 app.use(morgan('dev'));
 
@@ -42,6 +78,9 @@ app.use(session({
     saveUninitialized: true,
     store: sessionStore,
     cookie: {
+        secure: process.env.SESSION_COOKIE_SECURE === 'true',
+        httpOnly: true,
+        sameSite: 'lax',
         maxAge: 1000 * 60 * 60 * 24 // Equals 1 day (1 day * 24 hr/1 day * 60 min/1 hr * 60 sec/1 min * 1000 ms / 1 sec)
     }
 }));

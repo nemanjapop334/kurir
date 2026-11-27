@@ -12,6 +12,9 @@ router.post('/login', passport.authenticate('local', {
 router.post('/register', isAdmin, userContorller.user_register_post);
 router.post('/change-password', isAuth, userContorller.user_change_password_post);
 router.post('/add-contact', isAuth, userContorller.user_phone);
+const apiKeys = require('../controllers/apiKeyController');
+router.post('/:id/api-keys', isAdmin, apiKeys.csrf, apiKeys.generate);
+router.post('/:id/api-keys/:keyId/revoke', isAdmin, apiKeys.csrf, apiKeys.revoke);
 router.post('/:id', isAdmin, userContorller.user_update_post);
 
 //---------------DELETE ROUTE--------------------

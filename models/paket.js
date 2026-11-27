@@ -5,6 +5,9 @@ const currentDate = require('../lib/currentDate');
 
 
 const paketSchema = new Schema({
+    klijentId: { type: Schema.Types.ObjectId, index: true },
+    externalId: { type: String, trim: true },
+    izvor: { type: String, enum: ['forma', 'api'], default: 'forma' },
     klijent: {
         type: String,
         index: true,
@@ -32,6 +35,8 @@ const paketSchema = new Schema({
     napomena: String,
 }, { timestamps: true });
 
+
+paketSchema.index({ klijentId: 1, externalId: 1 }, { unique: true, partialFilterExpression: { externalId: { $type: 'string' }, klijentId: { $type: 'objectId' } } });
 
 const Paket = connection.model('Paket', paketSchema);
 module.exports = Paket;

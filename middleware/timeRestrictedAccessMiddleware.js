@@ -20,6 +20,7 @@ module.exports.timeRestrictedAccsess = (req, res, next) => {
     const timeRestrictEndInMinutes = timeRestrictEndHour * 60 + timeRestrictEndMinutes;
     // Allow access only between 10:30 and 14:00 o'clock for "klijent" role
     if (userRole === 'klijent' && !isWeekend && currentTimeInMinutes >= timeRestrictStartInMinutes && currentTimeInMinutes < timeRestrictEndInMinutes) {
+        if (req.isApi) return res.status(403).json({ error: 'INPUT_CLOSED', message: 'Unos je zatvoren radnim danima od 11:15 do 14:00.' });
         req.flash('info', 'Unos i brisanje pošiljaka za današnji dan je završen. Pošiljke za sutra moćićete da unosite nakon 14h. Hvala na razumevanju!');
 
 
