@@ -23,7 +23,7 @@ app.set('trust proxy', 'loopback');
 //connect to the DB and listen on port 3000
 connection.then(async () => {
     // Do not accept API traffic until uniqueness constraints exist.
-    await Promise.all([require('./models/apiKljuc').init(), require('./models/apiUnos').init(), require('./models/paket').init()]);
+    await Promise.all([require('./models/apiKljuc').init(), require('./models/apiUnos').init(), require('./models/paket').init(), require('./models/excelImport').init()]);
     await require('./scripts/migratePdfFormats')();
     app.listen(process.env.port, process.env.ipAddress, () => { console.log(`Server listening at http://${process.env.ipAddress}:${process.env.port}`); });
 })

@@ -216,3 +216,36 @@ Potreban je Caddy sa modulom `github.com/mholt/caddy-ratelimit` i podrškom za
 ne prođe. Ne uključuj Cache Everything za aplikaciju, API i adresnice.
 Ovo podešava poverenje u proxy zaglavlja; samo po sebi ne zatvara direktan
 pristup javnim portovima servera.
+
+## Uvoz paketa iz Excel-a
+
+Na klijentskoj stranici `/paket` nalazi se **Uvoz paketa iz Excel-a** i link za
+preuzimanje šablona. Prihvataju se `.xlsx` i `.xls`, do 1 MB, najviše 500 redova ispod
+zaglavlja. Čita se prvi radni list; prazni redovi se preskaču.
+
+Kolone redom: **Grad, Cena, Adresa - ime i prezime, Telefon, Napomena**.
+Prvi red sadrži ova zaglavlja. Prve četiri kolone su obavezne, napomena nije.
+Grad je BG ili NS. Cena može biti i negativna, kao pri ručnom unosu. API i dalje odbija
+negativnu cenu. Telefon mora biti tekst da se
+sačuva početna nula; u šablonu je kolona već formatirana kao Text. Ako je
+Excel ranije uklonio početnu nulu, ponovno unesite broj kao tekst.
+Formule, datumi i linkovi nisu prihvaćeni kao vrednosti polja.
+
+Fajl se prvo proverava. Ako ima grešaka, prikazuju se redovi i razlozi i ništa
+se ne upisuje. Nakon uspešnog pregleda korisnik bira **Potvrdi uvoz**.
+Poštarinu i vlasništvo određuje server. I provera i potvrda poštuju istu
+vremensku zabranu kao forma. Upload i potvrda imaju CSRF proveru.
+
+Pregled se čuva u `ExcelImport` do 24h, sa TTL indeksom. Nakon potvrde lični
+podaci se uklanjaju iz evidencije uvoza i ostaju samo u paketima. Ponovljena
+potvrda istog pregleda vraća postojeći rezultat bez novih paketa. Ponovno
+slanje istog fajla kao novog pregleda nije deduplikovano.
+
+Upis paketa i završetak uvoza izvršavaju se u jednoj MongoDB transakciji.
+Potreban je replica set (MongoDB Atlas ga podržava); samostalna lokalna
+MongoDB instanca bez replica set-a ne podržava potvrdu uvoza. Nove pakete
+prepoznaje polje `izvor: excel`. Postojeći API i forma koriste isti servis.
+
+Za `.xls` uvoz koristi se SheetJS 0.20.3 iz zvanične distribucije, sačuvan
+u `vendor/xlsx-0.20.3.tgz`. Taj fajl mora biti prenet kroz Git zajedno sa
+package.json i package-lock.json; zatim na serveru pokreni `npm ci`.

@@ -10,6 +10,8 @@ const downloadpdf3 = require('../lib/pdfPrinter3');
 const downloadpdf4 = require('../lib/pdfPrinter4');
 const router = express.Router();
 
+router.use('/uvoz-excel', require('./excelImportRoutes'));
+
 router.get('/', isAuth, paketController.paket_index);
 router.get('/admin', isAdmin, paketController.paket_admin);
 router.get('/export-to-excel', isAuth, exportToExcel);
@@ -20,6 +22,8 @@ router.get('/downloadpdf4', isAuth, downloadpdf4);
 router.get('/deleteall', isAdmin, paketController.paket_delete_all);
 
 router.post('/', isAuth, timeRestrictedAccsess, paketController.paket_create_post);
+router.patch('/:id', require('../middleware/parcelEditAuth'), timeRestrictedAccsess, require('../controllers/paketEditController'));
+router.delete('/oznacene', require('../middleware/parcelEditAuth'), timeRestrictedAccsess, require('../controllers/paketBulkDeleteController'));
 router.delete('/:id', isAuth, timeRestrictedAccsess, paketController.paket_delete);
 
 

@@ -1,18 +1,36 @@
-<% if (userRole==='klijent' ) { %>
-    <div class="navbar">
-        <a href="/user/change-password">Moj profil</a>
-        <a href="/paket/export-to-excel">Download Excel</a>
-        <a href="<%= pdfDownloadPath %>">Download PDF</a>
-        <a href="/paket">Unos paketa</a>
-        <a href="/user/logout">Logout</a>
-    </div>
-    <% } else if (userRole==='admin' ) { %>
-        <div class="navbar">
-            <a href="/user/change-password">Promeni šifru</a>
-            <a href="/paket/export-to-excel">Download Excel</a>
-            <a href="/paket/downloadpdf">Download PDF</a>
-            <a href="/paket/admin">Lista Pošiljaka</a>
-            <a href="/user/register">Korisnici</a>
-            <a href="/user/logout">Logout</a>
+<nav class="navbar" aria-label="Glavna navigacija">
+    <span class="nav-role"><%= userRole === 'admin' ? 'Administracija' : 'Klijent' %></span>
+    <details class="nav-menu" open>
+        <summary>Meni <span aria-hidden="true">☰</span></summary>
+        <div class="nav-links">
+            <% if (userRole === 'klijent') { %>
+                <a href="/paket">Unos paketa</a>
+                <a href="/user/change-password">Moj profil</a>
+                <a href="/paket/export-to-excel">Preuzmi Excel</a>
+                <a href="<%= pdfDownloadPath %>">Adresnice PDF</a>
+            <% } else if (userRole === 'admin') { %>
+                <a href="/paket/admin">Pošiljke</a>
+                <a href="/user/register">Korisnici</a>
+                <a href="/user/change-password">Moj profil</a>
+                <a href="/paket/export-to-excel">Preuzmi Excel</a>
+                <a href="/paket/downloadpdf">Adresnice PDF</a>
+            <% } %>
+            <a class="nav-logout" href="/user/logout">Odjavi se</a>
         </div>
-        <% } %>
+    </details>
+</nav>
+<script>
+(() => {
+    const menu = document.querySelector('.nav-menu');
+    const mobile = window.matchMedia('(max-width: 1000px)');
+    const syncMenu = () => { menu.open = !mobile.matches; };
+    syncMenu();
+    mobile.addEventListener('change', syncMenu);
+    menu.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && mobile.matches) {
+            menu.open = false;
+            menu.querySelector('summary').focus();
+        }
+    });
+})();
+</script>

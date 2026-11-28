@@ -1,19 +1,23 @@
 const Paket = require('../models/paket');
 const { normalize, kreirajPaket } = require('../services/paketService');
+const parcelEditToken = require('../lib/parcelEditToken');
 const { getPdfClientViewData } = require('../lib/pdfClient');
 
 const paket_index = async (req, res) => {
     try {
         const info = req.flash('info')[0] || null;
+        if (!req.session.excelCsrfToken) req.session.excelCsrfToken = require('crypto').randomBytes(32).toString('hex');
         const klijent = req.user.username;
 
         const paket = await Paket.find({ klijent: klijent }).sort({ createdAt: -1 });
         res.render('unospaketa', {
             pakets: paket,
+            parcelEditToken: parcelEditToken(req),
             title: `${klijent} UNOS PAKETA`,
             userRole: req.user.role,
             info,
             klijent,
+            excelCsrfToken: req.session.excelCsrfToken,
             ...getPdfClientViewData(req.user),
         });
     } catch (err) {
@@ -24,7 +28,7 @@ const paket_index = async (req, res) => {
 const paket_admin = async (req, res) => {
     try {
         const paket = await Paket.find();
-        res.render('adminlista', { pakets: paket, title: 'Lista pošiljaka', userRole: req.user.role });
+        res.render('adminlista', { pakets: paket, parcelEditToken: parcelEditToken(req), title: 'Lista pošiljaka', userRole: req.user.role, info: req.flash('info')[0] || null });
     } catch (err) {
         console.error(err);
         res.status(500).send("Internal Server Error");

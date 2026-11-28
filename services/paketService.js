@@ -25,17 +25,20 @@ function normalize(body, api = false) {
     if (api) data.externalId = text('externalId', 200);
     return data;
 }
-async function kreirajPaket(user, data, options = {}) {
+function paketPodaci(user, data, options = {}) {
     const ptt = user[`ptt${data.grad}`];
     if (typeof ptt !== 'number' || !Number.isFinite(ptt) || ptt < 0) {
         throw Object.assign(new Error('Poštarina za izabrani grad nije podešena.'), { status: 422, code: 'POSTAGE_NOT_CONFIGURED' });
     }
-    return Paket.create({
+    return {
         ...(options.id ? { _id: options.id } : {}),
         klijent: user.username, klijentId: user._id,
         grad: data.grad, adresa: data.adresa, telefon: data.telefon,
         cena: data.cena, napomena: data.napomena, ptt,
-        ...(options.api ? { externalId: data.externalId, izvor: 'api' } : { izvor: 'forma' }),
-    });
+        ...(options.api ? { externalId: data.externalId, izvor: 'api' } : { izvor: options.izvor || 'forma' }),
+    };
 }
-module.exports = { normalize, kreirajPaket };
+async function kreirajPaket(user, data, options = {}) {
+    return Paket.create(paketPodaci(user, data, options));
+}
+module.exports = { normalize, kreirajPaket, paketPodaci };

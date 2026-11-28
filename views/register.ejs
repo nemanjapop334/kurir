@@ -2,7 +2,8 @@
 
     <body>
         <%- include("./partials/navbar.ejs")%>
-            <div class="page-container clients-page">
+            <main class="page-container clients-page">
+                <header class="page-heading"><div><span class="eyebrow">ADMINISTRACIJA</span><h1>Korisnici</h1><p>Upravljajte nalozima, poštarinama i API pristupom.</p></div><span class="count-badge"><%= users.length %> korisnika</span></header>
                 <div class="register-container client-register-card">
                     <div class="client-register-header">
                         <h2>Registruj korisnika</h2>
@@ -70,23 +71,23 @@
                             <% var rowNumber=1; %>
                                 <% users.forEach(user=> { %>
                                     <tr>
-                                        <td>
+                                        <td data-label="Broj">
                                             <%= rowNumber %>
                                         </td>
-                                        <td>
+                                        <td data-label="Korisnik">
                                             <span class="client-name"><%= user.username %></span>
                                             <span class="client-role"><%= user.role === 'klijent' ? 'Klijent' : 'Admin' %></span>
                                         </td>
-                                        <td>
+                                        <td data-label="BG poštarina">
                                             <%= user.pttBG %>
                                         </td>
-                                        <td>
+                                        <td data-label="NS poštarina">
                                             <%= user.pttNS %>
                                         </td>
-                                        <td>
+                                        <td data-label="PA poštarina">
                                             <%= user.pttPA %>
                                         </td>
-                                        <td class="client-api-cell">
+                                        <td class="client-api-cell" data-label="API pristup">
                                             <% if (user.role === 'klijent') { %>
                                                 <% const clientKeys = apiKeys.filter(key => String(key.klijent) === String(user._id)); %>
                                                 <div class="client-api-list">
@@ -112,7 +113,7 @@
                                                 <span class="api-empty">—</span>
                                             <% } %>
                                         </td>
-                                        <td class="row-actions">
+                                        <td class="row-actions" data-label="Akcije">
                                             <a class="edit"
                                                 href="#"
                                                 data-doc="<%= user._id %>"
@@ -138,7 +139,7 @@
                     </tbody>
                 </table>
                 </div>
-            </div>
+            </main>
 
             <% if (generatedApiKey) { %>
             <div class="modal-overlay" id="api-key-modal">

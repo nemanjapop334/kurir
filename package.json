@@ -4,7 +4,7 @@
   "description": "aplikacija za diplomski rad",
   "main": "app.js",
   "scripts": {
-    "test": "node test/api.test.js && node test/pdfFormats.test.js"
+    "test": "node test/api.test.js && node test/pdfFormats.test.js && node test/pdfEmpty.test.js && node test/excelImport.test.js && node test/parcelEdit.test.js && node test/parcelBulkDelete.test.js"
   },
   "author": "Nemanja Popovcevic",
   "license": "ISC",
@@ -23,6 +23,7 @@
     "node-cron": "^3.0.3",
     "passport": "^0.4.0",
     "passport-local": "^1.0.0",
-    "pdfkit": "^0.15.0"
+    "pdfkit": "^0.15.0",
+    "xlsx": "file:vendor/xlsx-0.20.3.tgz"
   }
 }

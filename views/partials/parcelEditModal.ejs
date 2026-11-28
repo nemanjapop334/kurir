@@ -1,0 +1,18 @@
+<div class="modal-overlay" id="parcel-edit-modal" data-csrf="<%= parcelEditToken %>" hidden>
+    <section class="modal parcel-edit-dialog" role="dialog" aria-modal="true" aria-labelledby="parcel-edit-title" aria-describedby="parcel-edit-hint">
+        <div class="modal-header"><h2 id="parcel-edit-title">Izmeni pošiljku</h2><button type="button" class="modal-close" data-close-parcel aria-label="Zatvori">&times;</button></div>
+        <p id="parcel-edit-hint" class="field-hint">Promenite podatke paketa. Pri promeni grada poštarina se računa prema cenovniku klijenta.</p>
+        <form id="parcel-edit-form" class="stack-form">
+            <div class="form-group"><label for="parcel-edit-adresa">Adresa i opština · ime i prezime</label><input id="parcel-edit-adresa" name="adresa" type="text" maxlength="500" required></div>
+            <div class="parcel-edit-grid">
+                <div class="form-group"><label for="parcel-edit-telefon">Telefon</label><input id="parcel-edit-telefon" name="telefon" type="tel" maxlength="50" required></div>
+                <div class="form-group"><label for="parcel-edit-grad">Grad</label><select id="parcel-edit-grad" name="grad"><option value="BG">Beograd (BG)</option><option value="NS">Novi Sad (NS)</option></select></div>
+            </div>
+            <div class="form-group"><label for="parcel-edit-cena">Cena bez poštarine</label><input id="parcel-edit-cena" name="cena" type="number" step="any" required></div>
+            <div class="form-group"><label for="parcel-edit-napomena">Napomena <span class="optional">opciono</span></label><textarea id="parcel-edit-napomena" name="napomena" rows="3" maxlength="2000"></textarea></div>
+            <p id="parcel-edit-error" class="notice notice-error" role="alert" hidden></p>
+            <div class="modal-actions"><button type="submit" class="btn" id="parcel-edit-save">Sačuvaj izmene</button><button type="button" class="btn btn-cancel" data-close-parcel>Otkaži</button></div>
+        </form>
+    </section>
+</div>
+<script src="/js/parcel-edit.js" defer></script>

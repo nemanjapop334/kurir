@@ -1,26 +1,18 @@
-<%- include("./partials/head.ejs")%>
-
-    <body>
-        <div class="login-container">
-            <h2>Login</h2>
-            <form action="/user/login" method="post">
-                <div class="form-group">
-                    <label for="username">Korisničko ime:</label>
-                    <input type="text" id="username" name="username" required>
-                </div>
-                <div class="form-group">
-                    <label for="password">Šifra:</label>
-                    <input type="password" id="password" name="password" required>
-                </div>
-                <button type="submit" class="btn">Log In</button>
-            </form>
-            <% if (error) { %>
-                <p class="error-message">
-                    <%= error %>
-                </p>
-                <% } %>
-        </div>
-
-    </body>
-
-    </html>
+<%- include('./partials/head.ejs') %>
+<body class="auth-page">
+    <main class="auth-shell">
+        <section class="ui-card auth-card" aria-labelledby="login-title">
+            <div class="card-header"><h1 id="login-title">Prijava na nalog</h1><p>Unesite podatke za pristup pošiljkama.</p></div>
+            <div class="card-body">
+                <% if (error) { %><p class="notice notice-error" role="alert"><%= error %></p><% } %>
+                <form action="/user/login" method="post" class="stack-form">
+                    <div class="form-group"><label for="username">Korisničko ime</label><input type="text" id="username" name="username" autocomplete="username" required></div>
+                    <div class="form-group"><label for="password">Šifra</label><input type="password" id="password" name="password" autocomplete="current-password" required></div>
+                    <button type="submit" class="btn">Prijavi se</button>
+                </form>
+            </div>
+        </section>
+        <p class="auth-caption">Upravljanje paketima i adresnicama</p>
+    </main>
+</body>
+</html>

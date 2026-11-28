@@ -2,12 +2,21 @@
 
     <body>
         <%- include("./partials/navbar.ejs")%>
-            <h2 class="title">Lista pošiljaka</h2>
-            <p class="delete-all"> <button onclick="confirmDelete()">Izbriši listu</button></p>
-
-            <table>
+            <main class="app-main app-main-wide">
+            <header class="page-heading"><div><span class="eyebrow">ADMINISTRACIJA</span><h1>Lista pošiljaka</h1><p>Pregled svih paketa i podataka za dostavu.</p></div><div class="heading-actions"><span class="count-badge"><%= pakets.length %> pošiljaka</span><button type="button" class="btn btn-danger" onclick="confirmDelete()">Izbriši listu</button></div></header>
+            <% if (typeof info !== 'undefined' && info) { %><p class="notice notice-error" role="alert"><%= info %></p><% } %>
+            <div class="parcel-selection-toolbar" data-parcel-selection data-csrf="<%= parcelEditToken %>">
+                <label class="select-all-label"><input type="checkbox" id="parcel-select-all" <%= pakets.length ? '' : 'disabled' %>> Označi sve</label>
+                <span id="parcel-selection-count" role="status" aria-live="polite">Označeno: 0</span>
+                <button type="button" class="btn btn-danger" id="parcel-delete-selected" disabled>Obriši označene</button>
+                <p id="parcel-selection-error" class="error-message" role="alert" hidden></p>
+            </div>
+            <script src="/js/parcel-selection.js" defer></script>
+            <div class="table-scroll" role="region" aria-label="Sve pošiljke" tabindex="0">
+            <table class="data-table parcel-table">
                 <thead>
                     <tr>
+                        <th class="selection-column"><span class="visually-hidden">Izbor</span></th>
                         <th>#</th>
                         <th>Klijent</th>
                         <th>Grad</th>
@@ -18,7 +27,7 @@
                         <th>Datum</th>
                         <th>Vreme unosa</th>
                         <th>Napomena</th>
-                        <th></th>
+                        <th>Akcije</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -26,50 +35,61 @@
                         <% var rowNumber=1; %>
                             <% pakets.forEach(paket=> { %>
                                 <tr>
-                                    <td>
+                                    <td class="selection-cell" data-label="Izbor"><label><input type="checkbox" class="parcel-select" value="<%= paket._id %>" aria-label="Označi pošiljku <%= rowNumber %>"> <span>Označi</span></label></td>
+                                    <td data-label="Broj">
                                         <%= rowNumber %>
                                     </td>
-                                    <td>
+                                    <td data-label="Klijent">
                                         <%= paket.klijent %>
                                     </td>
-                                    <td>
+                                    <td data-label="Grad">
                                         <%= paket.grad %>
                                     </td>
-                                    <td>
+                                    <td data-label="Adresa i primalac">
                                         <%= paket.adresa %>
                                     </td>
-                                    <td>
+                                    <td data-label="Telefon">
                                         <%= paket.telefon %>
                                     </td>
-                                    <td>
+                                    <td data-label="Cena">
                                         <%= paket.cena %>
                                     </td>
-                                    <td>
+                                    <td data-label="Poštarina">
                                         <%= paket.ptt %>
                                     </td>
-                                    <td>
+                                    <td data-label="Datum">
                                         <%= new Date(paket.datum).toLocaleDateString('sr-RS') %>
                                     </td>
-                                    <td>
+                                    <td data-label="Vreme unosa">
                                         <%= new Date(paket.createdAt).toLocaleTimeString('sr-RS') %>
                                     </td>
-                                    <td>
+                                    <td data-label="Napomena">
                                         <%= paket.napomena %>
                                     </td>
-                                    <td>
+                                    <td data-label="Akcije">
+                                        <button type="button" class="parcel-edit-button" aria-label="Izmeni pošiljku"
+                                            data-id="<%= paket._id %>" data-grad="<%= paket.grad %>"
+                                            data-cena="<%= paket.cena %>" data-adresa="<%= paket.adresa %>"
+                                            data-telefon="<%= paket.telefon %>" data-napomena="<%= paket.napomena || '' %>"
+                                            data-version="<%= paket.updatedAt ? new Date(paket.updatedAt).toISOString() : '' %>">
+                                            <img src="/public/edit.svg" alt="" aria-hidden="true">
+                                        </button>
                                         <a class="delete" data-doc="<%= paket._id %>" href="#">
-                                            <img src="/public/trashcan.svg" alt="Trashcan Icon"></a>
+                                            <img src="/public/trashcan.svg" alt="Obriši pošiljku"></a>
                                     </td>
                                 </tr>
                                 <% rowNumber++; %>
                                     <% }); %>
                                         <% } else { %>
                                             <tr>
-                                                <td colspan="5">Nema unetih pošiljaka za prikaz</td>
+                                                <td colspan="12">Nema unetih pošiljaka za prikaz</td>
                                             </tr>
                                             <% } %>
                 </tbody>
             </table>
+            </div>
+            </main>
+            <%- include('./partials/parcelEditModal.ejs') %>
             <script>
 
                 // Delete one function
@@ -94,92 +114,29 @@
                     });
                 });
 
-                // Sort rows by  klijent, grad, adresa, and then by datum
-                // Reference to the table and its body
                 const table = document.querySelector('table');
                 const tableBody = table.querySelector('tbody');
-
-                // Function to sort rows based on a specific column index
-                const sortTable = (columnIndex, dataType) => {
-                    const rows = Array.from(tableBody.querySelectorAll('tr'));
-
-                    // Sort the rows based on the content of the selected column
-                    rows.sort((rowA, rowB) => {
-                        const valueA = getDataValue(rowA.cells[columnIndex], dataType);
-                        const valueB = getDataValue(rowB.cells[columnIndex], dataType);
-
-                        if (dataType === 'string') {
-                            return valueA.localeCompare(valueB);
-                        } else if (dataType === 'number') {
-                            return valueA - valueB;
-                        } else if (dataType === 'date') {
-                            return new Date(valueA) - new Date(valueB);
-                        }
-                    });
-
-                    // Reorder the rows in the table based on the sorted rows
-                    rows.forEach((row, index) => {
-                        tableBody.appendChild(row);
-                        row.querySelector('td:first-child').textContent = index + 1;
-                    });
-                };
-
-                // Function to extract data value from a table cell based on its dataType
-                const getDataValue = (cell, dataType) => {
-                    const cellContent = cell.textContent.trim();
-
-                    if (dataType === 'number') {
-                        return parseFloat(cellContent);
-                    } else if (dataType === 'date') {
-                        return new Date(cellContent);
-                    }
-
-                    return cellContent;
-                };
-
-                // Add click event listeners to the table headers for sorting
-                const headers = table.querySelectorAll('thead th');
-
-                headers.forEach((header, index) => {
-                    header.addEventListener('click', () => {
-                        let dataType = 'string'; // Default to string type
-
-                        // Determine the data type based on the header's class
-                        if (header.classList.contains('numeric')) {
-                            dataType = 'number';
-                        } else if (header.classList.contains('date')) {
-                            dataType = 'date';
-                        }
-
-                        // Toggle between ascending and descending order
-                        if (header.classList.contains('asc')) {
-                            header.classList.remove('asc');
-                            header.classList.add('desc');
-                        } else {
-                            header.classList.remove('desc');
-                            header.classList.add('asc');
-                        }
-
-                        // Remove sorting classes from other headers
-                        headers.forEach((otherHeader, otherIndex) => {
-                            if (otherIndex !== index) {
-                                otherHeader.classList.remove('asc', 'desc');
-                            }
+                const headers = Array.from(table.querySelectorAll('thead th'));
+                headers.slice(1, -1).forEach((header, index) => {
+                    const column = index + 1;
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'sort-button';
+                    button.textContent = header.textContent.trim();
+                    header.textContent = '';
+                    header.appendChild(button);
+                    button.addEventListener('click', () => {
+                        const rows = Array.from(tableBody.querySelectorAll('tr')).filter(row => row.cells.length === headers.length);
+                        const direction = header.getAttribute('aria-sort') === 'ascending' ? -1 : 1;
+                        headers.forEach(item => item.removeAttribute('aria-sort'));
+                        header.setAttribute('aria-sort', direction === 1 ? 'ascending' : 'descending');
+                        rows.sort((a, b) => {
+                            const left = a.cells[column].textContent.trim(), right = b.cells[column].textContent.trim();
+                            return direction * ([1, 6, 7].includes(column) ? Number(left) - Number(right) : left.localeCompare(right, 'sr', { numeric: true }));
                         });
-
-                        // Sort the table based on the selected column
-                        sortTable(index, dataType);
+                        rows.forEach(row => tableBody.appendChild(row));
                     });
                 });
-
-
-                // Reorder the rows in the table based on the sorted rows
-                rows.forEach((row, index) => {
-                    tableBody.appendChild(row);
-                    row.querySelector('td').textContent = index + 1;
-                });
-
-
 
                 //Delete all confirm script
                 function confirmDelete() {

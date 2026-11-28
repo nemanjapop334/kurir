@@ -7,7 +7,7 @@ const currentDate = require('../lib/currentDate');
 const paketSchema = new Schema({
     klijentId: { type: Schema.Types.ObjectId, index: true },
     externalId: { type: String, trim: true },
-    izvor: { type: String, enum: ['forma', 'api'], default: 'forma' },
+    izvor: { type: String, enum: ['forma', 'api', 'excel'], default: 'forma' },
     klijent: {
         type: String,
         index: true,

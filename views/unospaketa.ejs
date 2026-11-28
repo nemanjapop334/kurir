@@ -3,35 +3,54 @@
 
     <body>
         <%- include("./partials/navbar.ejs")%>
-            <form action="/paket" method="POST">
-                <label for="adresa">Adresa i opština - ime i prezime:</label>
-                <input type="text" id="adresa" name="adresa" required><br>
-
-                <label for="telefon">Telefon:</label>
-                <input type="text" id="telefon" name="telefon" required><br>
-
-                <label for="cena">Cena bez ptt-a:</label>
-                <input type="number" id="cena" name="cena" required><br>
-                <label for="napomena">Napomena:</label>
-                <input type="text" id="napomena" name="napomena"><br>
-                <label for="grad">Grad:</label><br>
-                <select id="grad" name="grad">
-                    <option value="BG">BG</option>
-                    <option value="NS">NS</option>
-                </select><br>
-                <input type="submit" value="Unesi">
-                <% if (info) { %>
-                    <p class="error-message">
-                        <%= info %>
-                    </p>
-                    <% } %>
-            </form>
-
-            <h2 class="title">Lista pošiljaka: <%= klijent%>
-            </h2>
-            <table>
+            <main class="app-main">
+            <header class="page-heading"><div><span class="eyebrow">PREGLED I UNOS</span><h1>Moje pošiljke</h1><p>Klijent: <strong><%= klijent %></strong></p></div><span class="count-badge"><%= pakets.length %> pošiljaka</span></header>
+            <section class="ui-card parcel-form-card" aria-labelledby="parcel-form-title">
+                <div class="card-header"><h2 id="parcel-form-title">Novi paket</h2><p>Unesite podatke primaoca i iznos bez poštarine.</p></div>
+                <form action="/paket" method="POST" class="card-body parcel-form">
+                    <% if (info) { %><p class="notice notice-error full-width" role="alert"><%= info %></p><% } %>
+                    <div class="form-group full-width"><label for="adresa">Adresa i opština · ime i prezime</label><input type="text" id="adresa" name="adresa" required></div>
+                    <div class="form-group"><label for="telefon">Telefon</label><input type="tel" id="telefon" name="telefon" required></div>
+                    <div class="form-group"><label for="grad">Grad</label><select id="grad" name="grad"><option value="BG">Beograd (BG)</option><option value="NS">Novi Sad (NS)</option></select></div>
+                    <div class="form-group"><label for="cena">Cena bez poštarine</label><input type="number" id="cena" name="cena" required></div>
+                    <div class="form-group"><label for="napomena">Napomena <span class="optional">opciono</span></label><input type="text" id="napomena" name="napomena"></div>
+                    <div class="form-actions full-width"><button type="submit" class="btn">Unesi paket</button></div>
+                </form>
+            </section>
+            <section class="ui-card excel-import-card" aria-labelledby="excel-title" data-excel-import data-csrf="<%= excelCsrfToken %>">
+                <div class="card-header"><h2 id="excel-title">Uvoz paketa iz Excel-a</h2><p>Dodajte više paketa odjednom, uz pregled pre potvrde.</p></div>
+                <div class="card-body stack-form">
+                    <p class="field-hint">Kolone: <strong>Grad, Cena, Adresa - ime i prezime, Telefon, Napomena</strong>. Prvi red je zaglavlje. Napomena je opciona. Grad je BG ili NS; cena može biti pozitivan broj, nula ili negativan broj. Telefon unesite kao tekst da sačuvate početnu nulu.</p>
+                    <p class="field-hint"><strong>Zaglavlje je obavezno u prvom redu.</strong> Nazivi i redosled kolona moraju biti: Grad, Cena, Adresa - ime i prezime, Telefon, Napomena. Kolona Napomena može da se izostavi. Stil zaglavlja i velika ili mala slova nisu bitni.</p>
+                    <a href="/paket/uvoz-excel/sablon" class="excel-template-link">Preuzmi Excel šablon (.xlsx)</a>
+                    <form id="excel-upload-form" class="excel-upload-form">
+                        <div class="form-group"><label for="excel-file">Excel fajl</label><input id="excel-file" type="file" accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" required><p class="field-hint">.xlsx ili .xls, do 1 MB i 500 paketa. Čita se prvi radni list. Prazni redovi se preskaču.</p></div>
+                        <button class="btn" type="submit">Proveri fajl</button>
+                    </form>
+                    <div id="excel-status" class="notice" role="status" aria-live="polite" hidden></div>
+                    <ul id="excel-errors" class="excel-errors" hidden></ul>
+                    <div id="excel-preview" hidden>
+                        <h3>Pregled paketa <span id="excel-count" class="count-badge"></span></h3>
+                        <p class="field-hint">Paketi još nisu uneti. Potvrdite pregled samo jednom. Ponovno slanje istog fajla kao novog uvoza može napraviti duplikate.</p>
+                        <div class="table-scroll excel-preview-scroll"><table class="data-table"><thead><tr><th>Red</th><th>Grad</th><th>Cena</th><th>Adresa - ime i prezime</th><th>Telefon</th><th>Napomena</th></tr></thead><tbody id="excel-preview-rows"></tbody></table></div>
+                        <div class="form-actions"><button id="excel-confirm" type="button" class="btn">Potvrdi uvoz</button></div>
+                    </div>
+                </div>
+            </section>
+            <script src="/js/excel-import.js" defer></script>
+            <div class="section-heading"><h2>Lista pošiljaka</h2><p class="mobile-table-hint">Podaci o vašim unetim paketima</p></div>
+            <div class="parcel-selection-toolbar" data-parcel-selection data-csrf="<%= parcelEditToken %>">
+                <label class="select-all-label"><input type="checkbox" id="parcel-select-all" <%= pakets.length ? '' : 'disabled' %>> Označi sve</label>
+                <span id="parcel-selection-count" role="status" aria-live="polite">Označeno: 0</span>
+                <button type="button" class="btn btn-danger" id="parcel-delete-selected" disabled>Obriši označene</button>
+                <p id="parcel-selection-error" class="error-message" role="alert" hidden></p>
+            </div>
+            <script src="/js/parcel-selection.js" defer></script>
+            <div class="table-scroll" role="region" aria-label="Moje pošiljke" tabindex="0">
+            <table class="data-table parcel-table">
                 <thead>
                     <tr>
+                        <th class="selection-column"><span class="visually-hidden">Izbor</span></th>
                         <th>#</th>
                         <th>Grad</th>
                         <th>Adresa i opština - ime i prezime</th>
@@ -40,7 +59,7 @@
                         <th>PTT</th>
                         <th>Datum</th>
                         <th>Napomena</th>
-                        <th></th>
+                        <th>Akcije</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -48,44 +67,55 @@
                         <% var rowNumber=1; %>
                             <% pakets.forEach(paket=> { %>
                                 <tr>
-                                    <td>
+                                    <td class="selection-cell" data-label="Izbor"><label><input type="checkbox" class="parcel-select" value="<%= paket._id %>" aria-label="Označi pošiljku <%= rowNumber %>"> <span>Označi</span></label></td>
+                                    <td data-label="Broj">
                                         <%= rowNumber %>
                                     </td>
-                                    <td>
+                                    <td data-label="Grad">
                                         <%= paket.grad %>
                                     </td>
-                                    <td>
+                                    <td data-label="Adresa i primalac">
                                         <%= paket.adresa %>
                                     </td>
-                                    <td>
+                                    <td data-label="Telefon">
                                         <%= paket.telefon %>
                                     </td>
-                                    <td>
+                                    <td data-label="Cena">
                                         <%= paket.cena %>
                                     </td>
-                                    <td>
+                                    <td data-label="Poštarina">
                                         <%= paket.ptt %>
                                     </td>
-                                    <td>
+                                    <td data-label="Datum">
                                         <%= new Date(paket.datum).toLocaleDateString('sr-RS') %>
                                     </td>
-                                    <td>
+                                    <td data-label="Napomena">
                                         <%= paket.napomena %>
                                     </td>
-                                    <td>
+                                    <td data-label="Akcije">
+                                        <button type="button" class="parcel-edit-button" aria-label="Izmeni pošiljku"
+                                            data-id="<%= paket._id %>" data-grad="<%= paket.grad %>"
+                                            data-cena="<%= paket.cena %>" data-adresa="<%= paket.adresa %>"
+                                            data-telefon="<%= paket.telefon %>" data-napomena="<%= paket.napomena || '' %>"
+                                            data-version="<%= paket.updatedAt ? new Date(paket.updatedAt).toISOString() : '' %>">
+                                            <img src="/public/edit.svg" alt="" aria-hidden="true">
+                                        </button>
                                         <a class="delete" data-doc="<%= paket._id %>" href="#">
-                                            <img src="/public/trashcan.svg" alt="Trashcan Icon"></a>
+                                            <img src="/public/trashcan.svg" alt="Obriši pošiljku"></a>
                                     </td>
                                 </tr>
                                 <% rowNumber++; %>
                                     <% }); %>
                                         <% } else { %>
                                             <tr>
-                                                <td colspan="5">Nema unetih pošiljaka za prikaz</td>
+                                                <td colspan="10">Nema unetih pošiljaka za prikaz</td>
                                             </tr>
                                             <% } %>
                 </tbody>
             </table>
+            </div>
+            </main>
+            <%- include('./partials/parcelEditModal.ejs') %>
             <script>
                 // Delete one
                 const deleteButtons = document.querySelectorAll('a.delete');
