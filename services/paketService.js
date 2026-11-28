@@ -15,7 +15,10 @@ function normalize(body, api = false) {
     const grad = text('grad', 2);
     if (!['BG', 'NS'].includes(grad)) throw validationError('Grad mora biti BG ili NS.');
     const raw = body.cena;
-    if ((typeof raw !== 'number' && typeof raw !== 'string') || String(raw).trim() === '' || !Number.isFinite(Number(raw)) || Number(raw) < 0) {
+    if ((typeof raw !== 'number' && typeof raw !== 'string') || String(raw).trim() === '' || !Number.isFinite(Number(raw))) {
+        throw validationError('Cena mora biti broj.');
+    }
+    if (api && Number(raw) < 0) {
         throw validationError('Cena mora biti pozitivan broj.');
     }
     const data = { grad, adresa: text('adresa', 500), telefon: text('telefon', 50), cena: Number(raw), napomena: text('napomena', 2000, false) };

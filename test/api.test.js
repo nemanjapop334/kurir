@@ -20,6 +20,9 @@ function load(file, mocks, globals = {}) {
     assert.throws(() => service.normalize({ ...data, grad: 'Beograd' }, true));
     assert.throws(() => service.normalize({ ...data, cena: '' }, true));
     assert.throws(() => service.normalize({ ...data, cena: {} }, true));
+    assert.strictEqual(service.normalize({ ...data, cena: '-100' }).cena, -100);
+    assert.throws(() => service.normalize({ ...data, cena: -100 }, true));
+    assert.strictEqual(service.normalize({ ...data, cena: 0 }, true).cena, 0);
     assert.throws(() => service.normalize({ ...data, externalId: '' }, true));
     await service.kreirajPaket(user, service.normalize({ ...data, klijent: 'other', ptt: 0 }, true), { api: true });
     assert.strictEqual(inserted.klijent, 'test');
