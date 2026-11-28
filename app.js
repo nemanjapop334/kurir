@@ -24,7 +24,6 @@ app.set('trust proxy', 'loopback');
 connection.then(async () => {
     // Do not accept API traffic until uniqueness constraints exist.
     await Promise.all([require('./models/apiKljuc').init(), require('./models/apiUnos').init(), require('./models/paket').init(), require('./models/excelImport').init()]);
-    await require('./scripts/migratePdfFormats')();
     app.listen(process.env.port, process.env.ipAddress, () => { console.log(`Server listening at http://${process.env.ipAddress}:${process.env.port}`); });
 })
     .catch(err => { console.error('Error:', err); });
