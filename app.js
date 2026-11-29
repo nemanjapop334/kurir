@@ -16,6 +16,9 @@ require('./scripts/deleteAllPakets');
 
 // express app
 const app = express();
+app.locals.stylesVersion = crypto.createHash('sha256')
+    .update(require('fs').readFileSync(require('path').join(__dirname, 'public/styles.css')))
+    .digest('hex').slice(0, 12);
 
 // Caddy runs on the same server and forwards the original HTTPS protocol.
 app.set('trust proxy', 'loopback');
