@@ -4,7 +4,7 @@
   "description": "aplikacija za diplomski rad",
   "main": "app.js",
   "scripts": {
-    "test": "node test/api.test.js && node test/pdfFormats.test.js && node test/pdfEmpty.test.js && node test/excelImport.test.js && node test/parcelEdit.test.js && node test/parcelBulkDelete.test.js"
+    "test": "node test/api.test.js && node test/pdfFormats.test.js && node test/pdfEmpty.test.js && node test/excelImport.test.js && node test/parcelEdit.test.js && node test/parcelBulkDelete.test.js && node test/parcelDeleteSecurity.test.js && node test/loginSecurity.test.js && node test/csrfSecurity.test.js"
   },
   "author": "Nemanja Popovcevic",
   "license": "ISC",

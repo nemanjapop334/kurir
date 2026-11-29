@@ -1,4 +1,6 @@
 :root { --ink: #263a52; --muted: #65758b; --line: #dde4ed; --blue: #0964c1; --soft: #f0f5fc; --shadow: 0 4px 18px rgba(25,45,75,.06); }
+.parcel-created-at { display: inline-flex; flex-direction: column; gap: 3px; white-space: nowrap; font-size: 12px; }
+.parcel-created-at > span:last-child { color: var(--muted); font-size: 12px; }
 * { box-sizing: border-box; }
 body { margin: 0; background: #f5f7fb; color: var(--ink); font-family: Arial, sans-serif; font-size: 14px; line-height: 1.5; }
 h1,h2,p { margin: 0; }
@@ -218,7 +220,7 @@ body.modal-open { overflow: hidden; }
 .client-register-card > .error-message { margin: 20px 26px 0; }
 .client-register-card #user-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; padding: 26px; }
 .client-register-card .form-group { margin: 0; min-width: 0; }
-.client-register-card .form-group:first-child { grid-column: 1 / -1; }
+.client-register-card .client-username-field { grid-column: 1 / -1; }
 .client-register-card .form-group label,
 .client-section-label { margin-bottom: 8px; color: #354b68; font-size: 13px; font-weight: 600; }
 .client-register-card .form-group input,
@@ -378,4 +380,12 @@ button:disabled { cursor: wait; opacity: .6; }
     white-space: nowrap;
     overflow-wrap: normal;
     word-break: normal;
+}
+
+.nav-logout-form { margin: 0; }
+.nav-links button.nav-logout { display: block; padding: 10px 12px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; color: #526782; background: #fff; font-size: 13px; font-weight: 600; cursor: pointer; line-height: 1.5; }
+.nav-links button.nav-logout:hover { background: #eaf3ff; color: var(--blue); }
+@media (max-width: 1000px) {
+ .nav-logout-form { width: 100%; }
+ .nav-links button.nav-logout { width: 100%; text-align: left; padding: 12px; }
 }

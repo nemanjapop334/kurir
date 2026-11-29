@@ -19,7 +19,6 @@ router.get('/downloadpdf', isAuth, downloadPdf);
 router.get('/downloadpdf2', isAuth, downloadpdf2);
 router.get('/downloadpdf3', isAuth, downloadpdf3);
 router.get('/downloadpdf4', isAuth, downloadpdf4);
-router.get('/deleteall', isAdmin, paketController.paket_delete_all);
 
 router.post('/', isAuth, timeRestrictedAccsess, paketController.paket_create_post);
 router.patch('/:id', require('../middleware/parcelEditAuth'), timeRestrictedAccsess, require('../controllers/paketEditController'));

@@ -19,7 +19,7 @@ const user_login_post = (req, res) => {
         }
     } else {
         // If not authenticated, render the login page with the error message
-        res.render('login', { title: 'Login', error });
+        res.render('login', { title: 'Prijava na nalog', error });
     }
 };
 
@@ -40,10 +40,10 @@ const user_register_post = async (req, res) => {
             pttNS: (role === 'klijent' ? req.body.pttNS : null),
             pttPA: (role === 'klijent' ? req.body.pttPA : null)
         });
-        console.log(user);
+        console.info('User created', { userId: String(user._id), role: user.role });
         res.redirect('/user/register');
     } catch (err) {
-        console.error(err);
+        console.error('User operation failed:', err.name, err.code || '');
         res.status(500).send("Internal Server Error");
     }
 };
@@ -85,10 +85,10 @@ const user_change_password_post = async (req, res) => {
         // Redirect to login page after successful password change
         res.redirect('/user/login');
     } catch (error) {
-        console.error('Error changing password:', error);
+        console.error('Password change failed:', error.name);
 
         res.render('changepassword', {
-            title: 'Promeni šifru',
+            title: 'Moj profil',
             error: error.message,
             userRole: req.user.role,
             userPhone: req.user.phone,
@@ -125,7 +125,7 @@ const user_delete = async (req, res) => {
         }
         res.json({ redirect: '/user/register' });
     } catch (err) {
-        console.error(err);
+        console.error('User operation failed:', err.name, err.code || '');
         res.status(500).send("Internal Server Error");
     }
 };
@@ -133,11 +133,11 @@ const user_delete = async (req, res) => {
 const renderRegisterPage = async (res, req, extra = {}) => {
     const users = await User.find().sort({ createdAt: -1 });
     const apiKeys = await require('../models/apiKljuc').find({ revokedAt: null }).select('klijent keyPrefix lastUsedAt createdAt').lean();
-    if (!req.session.apiCsrfToken) req.session.apiCsrfToken = require('crypto').randomBytes(32).toString('hex');
+    if (!req.session.apiKeyNonce) req.session.apiKeyNonce = require('crypto').randomBytes(32).toString('hex');
     res.set('Cache-Control', 'no-store');
     res.set('Referrer-Policy', 'no-referrer');
     res.render('register', {
-        apiKeys, apiCsrfToken: req.session.apiCsrfToken, generatedApiKey: null, generatedFor: null,
+        apiKeys, apiKeyNonce: req.session.apiKeyNonce, generatedApiKey: null, generatedFor: null,
         users,
         pdfFormats: PDF_FORMATS,
         title: 'Korisnici',
@@ -216,7 +216,7 @@ const user_update_post = async (req, res) => {
 
         res.redirect('/user/register');
     } catch (err) {
-        console.error(err);
+        console.error('User operation failed:', err.name, err.code || '');
         res.status(500).send("Internal Server Error");
     }
 };
@@ -225,7 +225,7 @@ const user_register_get = async (req, res) => {
     try {
         await renderRegisterPage(res, req);
     } catch (err) {
-        console.error(err);
+        console.error('User operation failed:', err.name, err.code || '');
         res.status(500).send("Internal Server Error");
     }
 };
@@ -240,7 +240,7 @@ const user_login_get = (req, res) => {
         }
     } else {
         const error = req.flash('error')[0] || null;
-        res.render('login', { title: 'Login', error });
+        res.render('login', { title: 'Prijava na nalog', error });
     }
 };
 

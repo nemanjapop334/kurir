@@ -23,15 +23,16 @@ app.set('trust proxy', 'loopback');
 //connect to the DB and listen on port 3000
 connection.then(async () => {
     // Do not accept API traffic until uniqueness constraints exist.
-    await Promise.all([require('./models/apiKljuc').init(), require('./models/apiUnos').init(), require('./models/paket').init(), require('./models/excelImport').init()]);
+    await Promise.all([require('./models/apiKljuc').init(), require('./models/apiUnos').init(), require('./models/paket').init(), require('./models/excelImport').init(), require('./models/loginAttempt').init()]);
     app.listen(process.env.port, process.env.ipAddress, () => { console.log(`Server listening at http://${process.env.ipAddress}:${process.env.port}`); });
 })
-    .catch(err => { console.error('Error:', err); });
+    .catch(err => { console.error('Startup failed:', err.name, err.code || ''); });
 
 //register view engine
 app.set('view engine', 'ejs');
 
 //middleware
+app.get('/favicon.ico', (req, res) => res.redirect(302, '/favicon.svg'));
 app.use(express.static('public'));
 app.use(express.urlencoded({ extended: true }));
 app.use('/api/v1', express.json({ limit: '16kb' }), require('./routes/apiRoutes'));
@@ -63,7 +64,8 @@ app.use('/api', (err, req, res, next) => {
     });
 });
 app.use(express.json());
-app.use(morgan('dev'));
+morgan.token('safe-path', req => req.path);
+app.use(morgan(':method :safe-path :status :response-time ms'));
 
 /**
  * -------------- SESSION SETUP ----------------
@@ -91,19 +93,15 @@ require('./config/passport');
 
 app.use(passport.initialize());
 app.use(passport.session());
-
-app.use((req, res, next) => {
-    console.log(req.session);
-    console.log(req.user);
-    next();
-});
+const csrf = require('./middleware/csrf');
+app.use(csrf.attach);
 
 //routes
 app.get('/', (req, res) => {
     res.redirect('/user/login');
 });
-app.use('/paket', paketRoutes);
-app.use('/user', userRoutes);
+app.use('/paket', csrf.protect, paketRoutes);
+app.use('/user', csrf.protect, userRoutes);
 
 app.use((req, res) => {
     res.status(404).render('404', { title: '404' });

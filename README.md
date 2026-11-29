@@ -249,3 +249,51 @@ prepoznaje polje `izvor: excel`. Postojeći API i forma koriste isti servis.
 Za `.xls` uvoz koristi se SheetJS 0.20.3 iz zvanične distribucije, sačuvan
 u `vendor/xlsx-0.20.3.tgz`. Taj fajl mora biti prenet kroz Git zajedno sa
 package.json i package-lock.json; zatim na serveru pokreni `npm ci`.
+
+## Ograničenje prijave i provera vlasništva
+
+Prijava ima odvojene brojače za nalog (5 neuspešnih pokušaja) i IP adresu
+(30 neuspešnih pokušaja), u fiksnim vremenskim intervalima od 15 minuta.
+Nakon potrošenog limita server vraća status 429, `Retry-After` i poruku na
+stranici za prijavu. Isti odgovor za pogrešnu šifru i nepostojeći nalog
+sprečava otkrivanje naloga kroz tekst greške. Uspešna prijava ne troši limit;
+raniji neuspešni pokušaji ostaju do kraja intervala. Zahtevi koji su u toku
+privremeno rezervišu mesto da paralelne prijave ne zaobiđu limit.
+Brojači su u MongoDB kolekciji LoginAttempt, sa TTL indeksom, zajednički svim
+PM2 procesima. Vrednosti naloga i IP-a u ključevima brojača su hashovane.
+
+Za ispravnu IP adresu u Express-u prenesi ažurirani Caddyfile na server:
+oba `reverse_proxy` bloka postavljaju `X-Forwarded-For` na Caddy `{client_ip}`.
+Caddy i dalje prihvata `CF-Connecting-IP` samo od poznatih Cloudflare mreža,
+a Express veruje samo loopback proxy-ju. Node mora ostati na `127.0.0.1`.
+Bez ovog Caddy ažuriranja Express može videti Cloudflare IP umesto posetioca.
+
+Pojedinačno brisanje, grupno brisanje i izmena proveravaju vlasništvo:
+klijent pristupa samo svojim paketima, administrator svim. Za stare pakete
+bez klijentId koristi se korisničko ime, samo ako klijentId ne postoji.
+
+Uklonjeni su ispisi celih korisnika i sesija. Osnovni HTTP log prikazuje metod,
+putanju bez query stringa, status i trajanje. Evidencija uspešne prijave i
+kreiranja naloga sadrži samo ID korisnika i ulogu; ne sadrži šifru, hash, salt,
+session cookie niti API ključ.
+
+## CSRF zaštita formi i brisanje paketa
+
+Sve izmene preko `/user` i `/paket` zahtevaju zajednički nasumičan CSRF token
+vezan za sesiju. Standardne forme ga šalju kao skriveno `csrfToken` polje,
+a JavaScript zahtevi kroz `X-CSRF-Token`. Nedostajući ili nevažeći token daje
+403 i ne izvršava radnju. Posle puštanja ove izmene osveži već otvorene
+stranice da preuzmu novi token. API `/api/v1` sa Bearer ključem je odvojen i
+ne zahteva ovaj session token.
+
+Odjava koristi POST `/user/logout`, uništava sesiju i uklanja session cookie.
+Generisanje API ključa dodatno ima jednokratni nonce da ponovno slanje forme
+ne izda novi ključ; to ne poništava CSRF token ostalih otvorenih stranica.
+
+Dugme i GET ruta `/paket/deleteall` su uklonjeni. Za ručno brisanje koristi
+izbor pošiljaka i **Obriši označene**. Skripta `scripts/deleteAllPakets.js`
+ostaje učitana pri pokretanju aplikacije i direktno poziva `Paket.deleteMany({})`
+radnim danima u 13:00, prema vremenskoj zoni servera. Nije zavisna od HTTP
+ruta, sesije, dugmeta niti CSRF tokena. Ne briše API evidenciju i evidenciju
+Excel uvoza. Proverena je simuliranim izvršavanjem zakazanog callback-a bez
+brisanja stvarne baze.

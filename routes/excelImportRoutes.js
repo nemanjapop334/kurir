@@ -1,5 +1,4 @@
 const express = require('express');
-const crypto = require('crypto');
 const mongoose = require('mongoose');
 const isAuth = require('../middleware/authMiddleware').isAuth;
 const time = require('../middleware/timeRestrictedAccessMiddleware').timeRestrictedAccsess;
@@ -25,9 +24,6 @@ router.get('/sablon', async (req, res, next) => {
 router.use((req, res, next) => {
     // Use JSON errors from the same time restriction as the API and manual form.
     req.isApi = true;
-    const actual = Buffer.from(req.get('X-CSRF-Token') || '');
-    const expected = Buffer.from(req.session.excelCsrfToken || '');
-    if (!expected.length || actual.length !== expected.length || !crypto.timingSafeEqual(actual, expected)) return res.status(403).json({ message: 'Sesija je istekla. Osvežite stranicu.' });
     next();
 }, time);
 router.post('/pregled', express.raw({ type: 'application/octet-stream', limit: '1mb' }), async (req, res, next) => {

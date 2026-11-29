@@ -6,7 +6,7 @@ require('dotenv').config();
 User.findOne({ role: 'admin' }, (err, admin) => {
     console.log('Checking for admin user...');
     if (err) {
-        console.error('Error checking for admin user:', err);
+        console.error('Admin lookup failed:', err.name, err.code || '');
     }
     if (!admin) {
         console.log('Admin user not found. Creating...');
@@ -24,7 +24,7 @@ User.findOne({ role: 'admin' }, (err, admin) => {
         });
         adminUser.save((err) => {
             if (err) {
-                console.error('Error creating admin user:', err);
+                console.error('Admin creation failed:', err.name, err.code || '');
             } else {
                 console.log('Default admin user created.');
             }

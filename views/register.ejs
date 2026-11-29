@@ -13,7 +13,8 @@
                         <p class="error-message"><%= error %></p>
                     <% } %>
                     <form action="/user/register" method="post" id="user-form">
-                        <div class="form-group">
+                        <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+                        <div class="form-group client-username-field">
                             <label for="username">Korisničko ime:</label>
                             <input type="text" id="username" name="username" required>
                         </div>
@@ -99,14 +100,15 @@
                                                         <p class="api-key-used">Poslednji poziv: <%= key.lastUsedAt ? new Date(key.lastUsedAt).toLocaleString('sr-RS') : 'Nije korišćen' %></p>
                                                         </div>
                                                         <form class="api-key-form" method="post" action="/user/<%= user._id %>/api-keys/<%= key._id %>/revoke">
-                                                            <input type="hidden" name="csrfToken" value="<%= apiCsrfToken %>">
+                                                            <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
                                                             <button type="submit" class="api-button api-button-revoke">Opozovi ključ</button>
                                                         </form>
                                                     </div>
                                                 <% }); %>
                                                 </div>
                                                 <form class="api-key-form api-generate-form" method="post" action="/user/<%= user._id %>/api-keys">
-                                                    <input type="hidden" name="csrfToken" value="<%= apiCsrfToken %>">
+                                                    <input type="hidden" name="generationNonce" value="<%= apiKeyNonce %>">
+                                                    <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
                                                     <button type="submit" class="api-button api-button-generate">+ Generiši API ključ</button>
                                                 </form>
                                             <% } else { %>
@@ -176,6 +178,7 @@
                         <p class="error-message"><%= editError %></p>
                     <% } %>
                     <form method="post" id="edit-user-form">
+                        <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
                         <div class="form-group">
                             <label for="edit-username">Korisničko ime:</label>
                             <input type="text" id="edit-username" name="username" required>
@@ -316,10 +319,16 @@
 
                             fetch(endpoint, {
                                 method: 'DELETE',
+                                headers: { 'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content },
                             })
-                                .then(response => response.json())
+                                .then(async response => {
+                                    if (response.redirected) throw new Error('Sesija je istekla. Prijavite se ponovo.');
+                                    const result = await response.json();
+                                    if (!response.ok) throw new Error(result.message || 'Brisanje nije uspelo. Osvežite stranicu.');
+                                    return result;
+                                })
                                 .then(data => window.location.href = data.redirect)
-                                .catch(err => console.log(err));
+                                .catch(err => window.alert(err.message));
                         }
                     });
                 });

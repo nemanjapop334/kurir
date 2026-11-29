@@ -4,18 +4,21 @@
         <summary>Meni <span aria-hidden="true">☰</span></summary>
         <div class="nav-links">
             <% if (userRole === 'klijent') { %>
-                <a href="/paket">Unos paketa</a>
+                <a href="/paket">Moje pošiljke</a>
                 <a href="/user/change-password">Moj profil</a>
                 <a href="/paket/export-to-excel">Preuzmi Excel</a>
                 <a href="<%= pdfDownloadPath %>">Adresnice PDF</a>
             <% } else if (userRole === 'admin') { %>
-                <a href="/paket/admin">Pošiljke</a>
+                <a href="/paket/admin">Lista pošiljaka</a>
                 <a href="/user/register">Korisnici</a>
                 <a href="/user/change-password">Moj profil</a>
                 <a href="/paket/export-to-excel">Preuzmi Excel</a>
                 <a href="/paket/downloadpdf">Adresnice PDF</a>
             <% } %>
-            <a class="nav-logout" href="/user/logout">Odjavi se</a>
+            <form action="/user/logout" method="post" class="nav-logout-form">
+                <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+                <button type="submit" class="nav-logout">Odjavi se</button>
+            </form>
         </div>
     </details>
 </nav>

@@ -3,9 +3,9 @@
     <body>
         <%- include("./partials/navbar.ejs")%>
             <main class="app-main app-main-wide">
-            <header class="page-heading"><div><span class="eyebrow">ADMINISTRACIJA</span><h1>Lista pošiljaka</h1><p>Pregled svih paketa i podataka za dostavu.</p></div><div class="heading-actions"><span class="count-badge"><%= pakets.length %> pošiljaka</span><button type="button" class="btn btn-danger" onclick="confirmDelete()">Izbriši listu</button></div></header>
+            <header class="page-heading"><div><span class="eyebrow">ADMINISTRACIJA</span><h1>Lista pošiljaka</h1><p>Pregled svih pošiljaka i podataka za dostavu.</p></div><div class="heading-actions"><span class="count-badge"><%= pakets.length %> pošiljaka</span></div></header>
             <% if (typeof info !== 'undefined' && info) { %><p class="notice notice-error" role="alert"><%= info %></p><% } %>
-            <div class="parcel-selection-toolbar" data-parcel-selection data-csrf="<%= parcelEditToken %>">
+            <div class="parcel-selection-toolbar" data-parcel-selection data-csrf="<%= csrfToken %>">
                 <label class="select-all-label"><input type="checkbox" id="parcel-select-all" <%= pakets.length ? '' : 'disabled' %>> Označi sve</label>
                 <span id="parcel-selection-count" role="status" aria-live="polite">Označeno: 0</span>
                 <button type="button" class="btn btn-danger" id="parcel-delete-selected" disabled>Obriši označene</button>
@@ -61,7 +61,10 @@
                                         <%= new Date(paket.datum).toLocaleDateString('sr-RS') %>
                                     </td>
                                     <td data-label="Vreme unosa">
-                                        <%= new Date(paket.createdAt).toLocaleTimeString('sr-RS') %>
+                                        <span class="parcel-created-at">
+                                            <span><%= new Date(paket.createdAt).toLocaleDateString('sr-RS') %></span>
+                                            <span><%= new Date(paket.createdAt).toLocaleTimeString('sr-RS') %></span>
+                                        </span>
                                     </td>
                                     <td data-label="Napomena">
                                         <%= paket.napomena %>
@@ -106,10 +109,16 @@
 
                             fetch(endpoint, {
                                 method: 'DELETE',
+                                headers: { 'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content },
                             })
-                                .then(response => response.json())
+                                .then(async response => {
+                                    if (response.redirected) throw new Error('Sesija je istekla ili je brisanje trenutno zabranjeno. Osvežite stranicu.');
+                                    const result = await response.json();
+                                    if (!response.ok) throw new Error(result.message || 'Brisanje nije uspelo.');
+                                    return result;
+                                })
                                 .then(data => window.location.href = data.redirect)
-                                .catch(err => console.log(err));
+                                .catch(err => window.alert(err.message));
                         }
                     });
                 });
@@ -137,14 +146,6 @@
                         rows.forEach(row => tableBody.appendChild(row));
                     });
                 });
-
-                //Delete all confirm script
-                function confirmDelete() {
-                    var confirmation = window.confirm("Da li ste sigurni da želite da obrišete listu?");
-                    if (confirmation) {
-                        window.location.href = "/paket/deleteall"; // Redirect to the deleteall route
-                    }
-                }
 
             </script>
             <%- include("./partials/footer.ejs") %>

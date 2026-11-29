@@ -6,8 +6,9 @@
             <main class="app-main">
             <header class="page-heading"><div><span class="eyebrow">PREGLED I UNOS</span><h1>Moje pošiljke</h1><p>Klijent: <strong><%= klijent %></strong></p></div><span class="count-badge"><%= pakets.length %> pošiljaka</span></header>
             <section class="ui-card parcel-form-card" aria-labelledby="parcel-form-title">
-                <div class="card-header"><h2 id="parcel-form-title">Novi paket</h2><p>Unesite podatke primaoca i iznos bez poštarine.</p></div>
+                <div class="card-header"><h2 id="parcel-form-title">Nova pošiljka</h2><p>Unesite podatke primaoca i iznos bez poštarine.</p></div>
                 <form action="/paket" method="POST" class="card-body parcel-form">
+                        <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
                     <% if (info) { %><p class="notice notice-error full-width" role="alert"><%= info %></p><% } %>
                     <div class="form-group full-width"><label for="adresa">Adresa i opština · ime i prezime</label><input type="text" id="adresa" name="adresa" required></div>
                     <div class="form-group"><label for="telefon">Telefon</label><input type="tel" id="telefon" name="telefon" required></div>
@@ -17,8 +18,8 @@
                     <div class="form-actions full-width"><button type="submit" class="btn">Unesi paket</button></div>
                 </form>
             </section>
-            <section class="ui-card excel-import-card" aria-labelledby="excel-title" data-excel-import data-csrf="<%= excelCsrfToken %>">
-                <div class="card-header"><h2 id="excel-title">Uvoz paketa iz Excel-a</h2><p>Dodajte više paketa odjednom, uz pregled pre potvrde.</p></div>
+            <section class="ui-card excel-import-card" aria-labelledby="excel-title" data-excel-import data-csrf="<%= csrfToken %>">
+                <div class="card-header"><h2 id="excel-title">Uvoz pošiljaka</h2><p>Dodajte više paketa odjednom, uz pregled pre potvrde.</p></div>
                 <div class="card-body stack-form">
                     <p class="field-hint">Kolone: <strong>Grad, Cena, Adresa - ime i prezime, Telefon, Napomena</strong>. Prvi red je zaglavlje. Napomena je opciona. Grad je BG ili NS; cena može biti pozitivan broj, nula ili negativan broj. Telefon unesite kao tekst da sačuvate početnu nulu.</p>
                     <p class="field-hint"><strong>Zaglavlje je obavezno u prvom redu.</strong> Nazivi i redosled kolona moraju biti: Grad, Cena, Adresa - ime i prezime, Telefon, Napomena. Kolona Napomena može da se izostavi. Stil zaglavlja i velika ili mala slova nisu bitni.</p>
@@ -39,7 +40,7 @@
             </section>
             <script src="/js/excel-import.js" defer></script>
             <div class="section-heading"><h2>Lista pošiljaka</h2><p class="mobile-table-hint">Podaci o vašim unetim paketima</p></div>
-            <div class="parcel-selection-toolbar" data-parcel-selection data-csrf="<%= parcelEditToken %>">
+            <div class="parcel-selection-toolbar" data-parcel-selection data-csrf="<%= csrfToken %>">
                 <label class="select-all-label"><input type="checkbox" id="parcel-select-all" <%= pakets.length ? '' : 'disabled' %>> Označi sve</label>
                 <span id="parcel-selection-count" role="status" aria-live="polite">Označeno: 0</span>
                 <button type="button" class="btn btn-danger" id="parcel-delete-selected" disabled>Obriši označene</button>
@@ -131,10 +132,16 @@
 
                             fetch(endpoint, {
                                 method: 'DELETE',
+                                headers: { 'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content },
                             })
-                                .then(response => response.json())
+                                .then(async response => {
+                                    if (response.redirected) throw new Error('Sesija je istekla ili je brisanje trenutno zabranjeno. Osvežite stranicu.');
+                                    const result = await response.json();
+                                    if (!response.ok) throw new Error(result.message || 'Brisanje nije uspelo.');
+                                    return result;
+                                })
                                 .then(data => window.location.href = data.redirect)
-                                .catch(err => console.log(err));
+                                .catch(err => window.alert(err.message));
                         }
                     });
                 });
