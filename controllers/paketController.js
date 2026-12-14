@@ -18,7 +18,7 @@ const paket_index = async (req, res) => {
             ...getPdfClientViewData(req.user),
         });
     } catch (err) {
-        console.error('Parcel operation failed:', err.name, err.code || '');
+        req.log.error('parcel_operation_failed', { errorName: err.name, errorCode: err.code || null });
         res.status(500).send("Internal Server Error");
     };
 };
@@ -27,7 +27,7 @@ const paket_admin = async (req, res) => {
         const paket = await Paket.find();
         res.render('adminlista', { pakets: paket, title: 'Lista pošiljaka', userRole: req.user.role, info: req.flash('info')[0] || null });
     } catch (err) {
-        console.error('Parcel operation failed:', err.name, err.code || '');
+        req.log.error('parcel_operation_failed', { errorName: err.name, errorCode: err.code || null });
         res.status(500).send("Internal Server Error");
     }
 };
@@ -35,14 +35,20 @@ const paket_admin = async (req, res) => {
 
 const paket_create_post = async (req, res) => {
     try {
-        await kreirajPaket(req.user, normalize(req.body));
+        const paket = await kreirajPaket(req.user, normalize(req.body));
+        req.auditEvent = 'parcel_created';
+        req.auditAction = 'parcel_create';
+        req.auditActionResult = 'success';
+        req.auditSource = 'manual';
+        req.auditParcelCount = 1;
+        req.auditParcelIds = [String(paket._id)];
         res.redirect(303, '/paket');
     } catch (err) {
         if (err.status || err.name === 'ValidationError') {
             req.flash('info', err.message);
             return res.redirect(303, '/paket');
         }
-        console.error('Parcel operation failed:', err.name, err.code || '');
+        req.log.error('parcel_operation_failed', { errorName: err.name, errorCode: err.code || null });
         res.status(500).send("Internal Server Error");
     }
 };
@@ -58,9 +64,14 @@ const paket_delete = async (req, res) => {
         }
         const paket = await Paket.findOneAndDelete(filter);
         if (!paket) return res.status(404).json({ message: 'Pošiljka nije pronađena ili nemate pristup.' });
+        req.auditEvent = 'parcel_deleted';
+        req.auditAction = 'parcel_delete';
+        req.auditActionResult = 'success';
+        req.auditSource = 'manual';
+        req.auditParcelId = String(paket._id);
         res.json({ redirect: req.user.role === 'admin' ? '/paket/admin' : '/paket' });
     } catch (err) {
-        console.error('Parcel operation failed:', err.name, err.code || '');
+        req.log.error('parcel_operation_failed', { errorName: err.name, errorCode: err.code || null });
         res.status(500).send("Internal Server Error");
     }
 };

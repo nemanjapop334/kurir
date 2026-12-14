@@ -1,15 +1,16 @@
 const User = require('../models/user');
 const genPassword = require('../lib/passwordUtils').genPassword;
 require('dotenv').config();
+const logger = require('../lib/logger');
 
 
 User.findOne({ role: 'admin' }, (err, admin) => {
-    console.log('Checking for admin user...');
+    logger.info('admin_lookup_started');
     if (err) {
-        console.error('Admin lookup failed:', err.name, err.code || '');
+        logger.error('admin_lookup_failed', { errorName: err.name, errorCode: err.code || null });
     }
     if (!admin) {
-        console.log('Admin user not found. Creating...');
+        logger.info('admin_creation_started');
         const saltHash = genPassword(process.env.ADMIN_PASSWORD);
         const salt = saltHash.salt;
         const hash = saltHash.hash;
@@ -24,12 +25,12 @@ User.findOne({ role: 'admin' }, (err, admin) => {
         });
         adminUser.save((err) => {
             if (err) {
-                console.error('Admin creation failed:', err.name, err.code || '');
+                logger.error('admin_creation_failed', { errorName: err.name, errorCode: err.code || null });
             } else {
-                console.log('Default admin user created.');
+                logger.info('admin_created', { role: 'admin' });
             }
         });
     } else {
-        console.log('Admin user found.');
+        logger.info('admin_found', { role: admin.role });
     }
 });

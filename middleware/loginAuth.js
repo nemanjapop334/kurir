@@ -3,7 +3,7 @@ const limiter = require('../services/loginLimitService');
 module.exports = async (req, res, next) => {
     let reservation;
     const unavailable = error => {
-        console.error('Login processing failed:', error.name || 'Error');
+        req.log.error('login_processing_failed', { errorName: error.name || 'Error', errorCode: error.code || null });
         return res.status(503).render('login', { title: 'Prijava na nalog', error: 'Prijava trenutno nije dostupna. Pokušajte ponovo kasnije.' });
     };
     try {
@@ -22,13 +22,22 @@ module.exports = async (req, res, next) => {
                 if (error) { await reservation.release(); return unavailable(error); }
                 if (!user) {
                     // Keep both reservations as failed attempts. Never log credentials.
+                    req.auditEvent = 'login_failed';
+                    req.auditAction = 'login';
+                    req.auditActionResult = 'failure';
+                    req.loginSuccess = false;
                     req.flash('error', 'Pogrešno korisničko ime ili šifra!');
                     return res.redirect(303, '/user/login');
                 }
                 await reservation.release(); // Successful authentication does not consume failed-attempt quota.
                 req.logIn(user, loginError => {
                     if (loginError) return unavailable(loginError);
-                    console.info('Login successful', { userId: String(user._id), role: user.role });
+                    req.auditEvent = 'login_successful';
+                    req.auditAction = 'login';
+                    req.auditActionResult = 'success';
+                    req.loginSuccess = true;
+                    req.auditUserId = String(user._id);
+                    req.auditUserRole = user.role;
                     next();
                 });
             })().catch(unavailable);

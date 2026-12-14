@@ -20,7 +20,10 @@ const generate = async (req, res) => {
         req.session.apiKeyNonce = crypto.randomBytes(32).toString('hex');
         // No flash/session storage of the plaintext key.
         await require('./userController').renderRegisterPage(res, req, { generatedApiKey: key, generatedFor: user.username });
-    } catch (err) { console.error('API key generation failed:', err.name); res.status(500).send('Generisanje ključa nije uspelo.'); }
+    } catch (err) {
+        req.log.error('api_key_generation_failed', { errorName: err.name, errorCode: err.code || null });
+        res.status(500).send('Generisanje ključa nije uspelo.');
+    }
 };
 const revoke = async (req, res) => {
     try {

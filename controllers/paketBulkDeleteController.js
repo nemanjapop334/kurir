@@ -12,9 +12,15 @@ module.exports = async (req, res) => {
             filter.$or = [{ klijentId: req.user._id }, { klijentId: { $exists: false }, klijent: req.user.username }];
         }
         const result = await Paket.deleteMany(filter);
+        req.auditEvent = result.deletedCount ? 'parcels_deleted' : 'parcels_delete_no_match';
+        req.auditAction = 'parcel_bulk_delete';
+        req.auditActionResult = result.deletedCount ? 'success' : 'no_match';
+        req.auditSource = 'manual';
+        req.auditRequestedParcelIds = [...new Set(ids)];
+        req.auditDeletedCount = result.deletedCount;
         return res.json({ deletedCount: result.deletedCount, message: `Obrisano pošiljaka: ${result.deletedCount}.` });
     } catch (error) {
-        console.error('Bulk parcel deletion failed:', error.name);
+        req.log.error('bulk_parcel_deletion_failed', { errorName: error.name, errorCode: error.code || null });
         return res.status(500).json({ message: 'Brisanje nije završeno. Osvežite listu pre ponovnog pokušaja.' });
     }
 };

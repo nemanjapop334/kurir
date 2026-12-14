@@ -40,10 +40,10 @@ const user_register_post = async (req, res) => {
             pttNS: (role === 'klijent' ? req.body.pttNS : null),
             pttPA: (role === 'klijent' ? req.body.pttPA : null)
         });
-        console.info('User created', { userId: String(user._id), role: user.role });
+        req.log.info('user_created', { userId: String(user._id), role: user.role });
         res.redirect('/user/register');
     } catch (err) {
-        console.error('User operation failed:', err.name, err.code || '');
+        req.log.error('user_operation_failed', { errorName: err.name, errorCode: err.code || null });
         res.status(500).send("Internal Server Error");
     }
 };
@@ -85,7 +85,11 @@ const user_change_password_post = async (req, res) => {
         // Redirect to login page after successful password change
         res.redirect('/user/login');
     } catch (error) {
-        console.error('Password change failed:', error.name);
+        req.log.warn('password_change_failed', {
+            event: 'password_change_failed',
+            userId: String(req.user._id || req.user.id),
+            errorName: error.name
+        });
 
         res.render('changepassword', {
             title: 'Moj profil',
@@ -125,7 +129,7 @@ const user_delete = async (req, res) => {
         }
         res.json({ redirect: '/user/register' });
     } catch (err) {
-        console.error('User operation failed:', err.name, err.code || '');
+        req.log.error('user_operation_failed', { errorName: err.name, errorCode: err.code || null });
         res.status(500).send("Internal Server Error");
     }
 };
@@ -216,7 +220,7 @@ const user_update_post = async (req, res) => {
 
         res.redirect('/user/register');
     } catch (err) {
-        console.error('User operation failed:', err.name, err.code || '');
+        req.log.error('user_operation_failed', { errorName: err.name, errorCode: err.code || null });
         res.status(500).send("Internal Server Error");
     }
 };
@@ -225,7 +229,7 @@ const user_register_get = async (req, res) => {
     try {
         await renderRegisterPage(res, req);
     } catch (err) {
-        console.error('User operation failed:', err.name, err.code || '');
+        req.log.error('user_operation_failed', { errorName: err.name, errorCode: err.code || null });
         res.status(500).send("Internal Server Error");
     }
 };

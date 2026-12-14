@@ -29,10 +29,15 @@ module.exports = async (req, res) => {
             { new: true, runValidators: true }
         );
         if (!result) return res.status(409).json({ message: 'Pošiljka je u međuvremenu izmenjena ili obrisana. Osvežite stranicu.' });
+        req.auditEvent = 'parcel_updated';
+        req.auditAction = 'parcel_update';
+        req.auditActionResult = 'success';
+        req.auditSource = 'manual';
+        req.auditParcelId = String(result._id);
         return res.json({ message: 'Izmene su sačuvane.' });
     } catch (error) {
         const status = error.status || (error.name === 'ValidationError' ? 400 : 500);
-        if (status >= 500) console.error('Parcel edit failed:', error.name);
+        if (status >= 500) req.log.error('parcel_edit_failed', { errorName: error.name, errorCode: error.code || null });
         return res.status(status).json({ message: status >= 500 ? 'Izmene nisu sačuvane. Pokušajte ponovo.' : error.message });
     }
 };

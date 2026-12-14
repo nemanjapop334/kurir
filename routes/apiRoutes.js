@@ -44,13 +44,22 @@ router.post('/paketi', auth, limit, time, async (req, res, next) => {
         }
         const odgovor = { id: String(paket._id), externalId: data.externalId, status: 'kreiran', ptt: paket.ptt };
         await ApiUnos.updateOne({ _id: receipt._id }, { $set: { completed: true, odgovor } });
+        req.auditEvent = 'parcel_created';
+        req.auditAction = 'parcel_create';
+        req.auditActionResult = 'success';
+        req.auditSource = 'api';
+        req.auditParcelCount = 1;
+        req.auditParcelIds = [String(paket._id)];
         return res.status(201).json(odgovor);
     } catch (err) { next(err); }
 });
-router.use((req, res) => res.status(404).json({ error: 'NOT_FOUND', message: 'API ruta ne postoji.' }));
+router.use((req, res) => {
+    res.locals.logEvent = 'api_route_not_found';
+    res.status(404).json({ error: 'NOT_FOUND', message: 'API ruta ne postoji.' });
+});
 router.use((err, req, res, next) => {
     const status = err.status || (err.name === 'ValidationError' ? 400 : 500);
-    if (status >= 500) console.error('API request failed:', err.name, err.code || '');
+    if (status >= 500) req.log.error('api_request_failed', { errorName: err.name, errorCode: err.code || null });
     res.status(status).json({ error: err.code && typeof err.code === 'string' ? err.code : 'REQUEST_FAILED', message: status >= 500 ? 'Interna greška servera.' : err.message });
 });
 module.exports = router;

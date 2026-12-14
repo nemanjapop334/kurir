@@ -41,15 +41,26 @@ router.post('/:id/potvrdi', async (req, res, next) => {
         if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: 'Neispravan uvoz.' });
         session = await connection.startSession();
         let count;
+        let parcelIds = [];
         await session.withTransaction(async () => {
             const batch = await Import.findOne({ _id: req.params.id, klijent: req.user._id, expiresAt: { $gt: new Date() } }).session(session);
             if (!batch) throw Object.assign(new Error('Pregled je istekao. Ponovo izaberite fajl.'), { status: 404 });
             if (batch.completed) { count = batch.count; return; }
             const documents = batch.rows.map(row => paketPodaci(req.user, row, { izvor: 'excel' }));
-            await Paket.insertMany(documents, { session });
+            const inserted = await Paket.insertMany(documents, { session });
             count = documents.length;
+            parcelIds = inserted.map(paket => String(paket._id));
             await Import.updateOne({ _id: batch._id }, { $set: { completed: true, count, rows: [] } }, { session });
         });
+        if (parcelIds.length) {
+            req.auditEvent = 'parcels_imported_excel';
+            req.auditAction = 'parcel_import';
+            req.auditActionResult = 'success';
+            req.auditSource = 'excel';
+            req.auditParcelCount = parcelIds.length;
+            req.auditParcelIds = parcelIds;
+            req.auditImportId = req.params.id;
+        }
         res.json({ count, message: `Uspešno je uneto ${count} paketa.` });
     } catch (error) { next(error); }
     finally { if (session) await session.endSession(); }
@@ -57,7 +68,7 @@ router.post('/:id/potvrdi', async (req, res, next) => {
 router.use((error, req, res, next) => {
     if (res.headersSent) return next(error);
     const status = error.status || 500;
-    if (status >= 500) console.error('Excel import failed:', error.name, error.code || '');
+    if (status >= 500) req.log.error('excel_import_failed', { errorName: error.name, errorCode: error.code || null });
     res.status(status).json({ message: error.type === 'entity.too.large' ? 'Fajl je prevelik. Maksimum je 1 MB.' : status >= 500 ? 'Uvoz nije završen. Pokušajte ponovo sa istim pregledom ili kontaktirajte administratora.' : error.message });
 });
 module.exports = router;
