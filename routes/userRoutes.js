@@ -28,7 +28,7 @@ router.delete('/:id', isAdmin, userContorller.user_delete);
 //-------------- GET ROUTES ----------------
 router.get('/register', isAdmin, userContorller.user_register_get);
 router.get('/login', userContorller.user_login_get);
-router.get('/change-password', userContorller.user_change_password_get);
+router.get('/change-password', isAuth, userContorller.user_change_password_get);
 
 
 module.exports = router;
